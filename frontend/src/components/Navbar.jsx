@@ -27,7 +27,7 @@ const Navbar = () => {
                 <div className="flex justify-between items-center h-24">
                     {/* Logo */}
                     <Link to="/dashboard" className="flex items-center gap-4 text-2xl font-bold text-gray-900">
-                        <img src="/GourmetAI.png" alt="GourmetAI" className="w-50 h-30" />
+                        <img src="/GourmetAI.png" alt="GourmetAI" className="w-75 h-23" />
                         
                     </Link>
 

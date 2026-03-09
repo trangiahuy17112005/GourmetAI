@@ -4,17 +4,22 @@ import { AuthProvider } from './context/AuthContext';
 
 // Pages
 import Dashboard from './pages/Dashboard';
+import Login from './pages/Login';
 
 function App() {
   return (
     <AuthProvider>
       <Router>
       <Routes>
+
         {/* Main Routes */}
         <Route path="/" element={<Dashboard />} />
 
         {/* Default redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
+
+        {/* Auth Routes */}
+        <Route path="/login" element={<Login />} />
       </Routes>
 
       {/* Toast Notifications */}
