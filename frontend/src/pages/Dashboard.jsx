@@ -62,7 +62,7 @@ const Dashboard = () => {
                                     <p className="text-gray-600 text-sm leading-relaxed mb-4">Experience a luxurious, AI-powered kitchen assistant that turns your pantry into a five-star menu. Intelligent recipes tailored to your taste.</p>
                                     <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold rounded-xl group-hover:gap-3 transition-all shadow-md">
                                         INITIATE GENERATION
-                                        <span className="text-lg">→</span>
+                                        <span className="text-lg">→</span> 
                                     </div>
                                 </div>
                             </div>

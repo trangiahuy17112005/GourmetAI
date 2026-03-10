@@ -6,6 +6,8 @@ import { AuthProvider } from './context/AuthContext';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import Setting from './pages/Setting';
+
 
 function App() {
   return (
@@ -22,6 +24,7 @@ function App() {
         {/* Auth Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/setting" element={<Setting />} />
       </Routes>
 
       {/* Toast Notifications */}
