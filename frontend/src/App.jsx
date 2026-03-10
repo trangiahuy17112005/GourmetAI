@@ -7,7 +7,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Setting from './pages/Setting';
-
+import MyRecipes from './pages/MyRecipes';
 
 function App() {
   return (
@@ -21,6 +21,8 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/setting" element={<Setting />} />
+        <Route path="/recipes" element={<MyRecipes />} />
+    
 
         {/* Default redirect - must be last */}
         <Route path="*" element={<Navigate to="/" replace />} />
