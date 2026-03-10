@@ -44,7 +44,7 @@ const Navbar = () => {
                     {/* User Menu */}
                     <div className="flex items-center gap-3">
                         <Link
-                            to="/settings"
+                            to="/setting"
                             className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-100 rounded-lg transition-colors"
                         >
                             <Settings className="w-5 h-5" />
