@@ -14,17 +14,16 @@ function App() {
     <AuthProvider>
       <Router>
       <Routes>
-
         {/* Main Routes */}
         <Route path="/" element={<Dashboard />} />
-
-        {/* Default redirect */}
-        <Route path="*" element={<Navigate to="/" replace />} />
 
         {/* Auth Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/setting" element={<Setting />} />
+
+        {/* Default redirect - must be last */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
       {/* Toast Notifications */}
