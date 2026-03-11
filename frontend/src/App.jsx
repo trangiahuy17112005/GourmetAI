@@ -9,6 +9,7 @@ import Signup from './pages/Signup';
 import Setting from './pages/Setting';
 import MyRecipes from './pages/MyRecipes';
 import RecipeDetail from './pages/RecipeDetail';
+import MealPlan from './pages/MealPlanner';
 
 function App() {
   return (
@@ -24,7 +25,7 @@ function App() {
         <Route path="/setting" element={<Setting />} />
         <Route path="/recipes" element={<MyRecipes />} />
         <Route path="/recipes/:id" element={<RecipeDetail />} />
-
+        <Route path="/meal-plan" element={<MealPlan />} />
         {/* Default redirect - must be last */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
