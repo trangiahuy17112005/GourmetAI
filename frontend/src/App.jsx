@@ -30,6 +30,7 @@ function App() {
         <Route path="/recipes/:id" element={<RecipeDetail />} />
         <Route path="/meal-plan" element={<MealPlan />} />
         <Route path="/pantry" element={<Pantry />} />
+        <Route path="/shopping-list" element={<ShoppingList />} />
         {/* Default redirect - must be last */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
