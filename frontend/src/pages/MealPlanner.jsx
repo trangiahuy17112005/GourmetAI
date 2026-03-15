@@ -245,7 +245,7 @@ const MealPlanner = () => {
 };
 
 const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
-  const [selectedRecipe, setSelectedRecipe] = useState("");
+  const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -261,7 +261,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
     }
 
     // UI-only add
-    const recipe = recipes.find((r) => r.id == selectedRecipe);
+    const recipe = recipes.find((r) => r.id === selectedRecipe);
     const newMeal = {
       id: Date.now(),
       recipe_id: selectedRecipe,
@@ -312,7 +312,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
                 <label
                   key={recipe.id}
                   className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${
-                    selectedRecipe == recipe.id
+                    selectedRecipe === recipe.id
                       ? "border-orange-500 bg-orange-50"
                       : "border-gray-200 hover:bg-gray-50"
                   }`}
@@ -321,18 +321,18 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
                     type="radio"
                     name="recipe"
                     value={recipe.id}
-                    checked={selectedRecipe == recipe.id}
-                    onChange={(e) => setSelectedRecipe(e.target.value)}
+                    checked={selectedRecipe === recipe.id}
+                    onChange={(e) => setSelectedRecipe(Number(e.target.value))}
                     className="sr-only"
                   />
                   <div
                     className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                      selectedRecipe == recipe.id
+                      selectedRecipe === recipe.id
                         ? "border-orange-500 bg-orange-500"
                         : "border-gray-300"
                     }`}
                   >
-                    {selectedRecipe == recipe.id && (
+                    {selectedRecipe === recipe.id && (
                       <Check className="w-3.5 h-3.5 text-white" />
                     )}
                   </div>
