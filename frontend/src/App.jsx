@@ -13,6 +13,7 @@ import MealPlan from './pages/MealPlanner';
 import Pantry from './pages/Pantry';
 import ShoppingList from './pages/ShoppingList';
 
+import RecipeGenerator from './pages/RecipeGenerator';
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
         <Route path="/meal-plan" element={<MealPlan />} />
         <Route path="/pantry" element={<Pantry />} />
         <Route path="/shopping-list" element={<ShoppingList />} />
+        <Route path="/generate" element={<RecipeGenerator/>} />
         {/* Default redirect - must be last */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
