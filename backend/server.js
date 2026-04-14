@@ -1,6 +1,8 @@
-import dotenv from 'dotenv';
-import express from 'express';
-import cors from 'cors';
+import dotenv from "dotenv";
+import express from "express";
+import cors from "cors";
+import authRoutes from "./routes/auth.js";
+import userRoutes from "./routes/user.js";
 
 dotenv.config();
 
@@ -11,17 +13,18 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Routes
 
-
+// API Routes
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 // Test route
-app.get('/', (req, res) => {
-    res.json({ message: 'GourmetAI' });
-})
+app.get("/", (req, res) => {
+  res.json({ message: "GourmetAI" });
+});
 
 const PORT = process.env.PORT || 5001;
 
 app.listen(PORT, () => {
-    console.log(`Server đang chạy trên cổng ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-})
+  console.log(`Server đang chạy trên cổng ${PORT}`);
+  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+});
