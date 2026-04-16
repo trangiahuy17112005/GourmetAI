@@ -12,6 +12,7 @@ import RecipeDetail from './pages/RecipeDetail';
 import MealPlan from './pages/MealPlanner';
 import Pantry from './pages/Pantry';
 import ShoppingList from './pages/ShoppingList';
+import ProtectedRoute from './components/ProtectedRoute';
 
 import RecipeGenerator from './pages/RecipeGenerator';
 
@@ -21,18 +22,74 @@ function App() {
       <Router>
       <Routes>
         {/* Main Routes */}
-        <Route path="/" element={<Dashboard />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Auth Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/setting" element={<Setting />} />
-        <Route path="/recipes" element={<MyRecipes />} />
-        <Route path="/recipes/:id" element={<RecipeDetail />} />
-        <Route path="/meal-plan" element={<MealPlan />} />
-        <Route path="/pantry" element={<Pantry />} />
-        <Route path="/shopping-list" element={<ShoppingList />} />
-        <Route path="/generate" element={<RecipeGenerator/>} />
+        <Route
+          path="/setting"
+          element={
+            <ProtectedRoute>
+              <Setting />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/recipes"
+          element={
+            <ProtectedRoute>
+              <MyRecipes />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/recipes/:id"
+          element={
+            <ProtectedRoute>
+              <RecipeDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/meal-plan"
+          element={
+            <ProtectedRoute>
+              <MealPlan />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pantry"
+          element={
+            <ProtectedRoute>
+              <Pantry />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/shopping-list"
+          element={
+            <ProtectedRoute>
+              <ShoppingList />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/generate"
+          element={
+            <ProtectedRoute>
+              <RecipeGenerator />
+            </ProtectedRoute>
+          }
+        />
         {/* Default redirect - must be last */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
