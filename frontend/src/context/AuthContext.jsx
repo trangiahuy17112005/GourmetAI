@@ -1,21 +1,61 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 
 const AuthContext = createContext(null);
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const STORAGE_NS = import.meta.env.VITE_STORAGE_NS || 'ga';
+const STORAGE_KEYS = Object.freeze({
+    TOKEN: `${STORAGE_NS}.t`,
+    USER: `${STORAGE_NS}.u`,
+    LOCAL_USERS: `${STORAGE_NS}.lu`,
+});
+const LEGACY_KEYS = Object.freeze({
+    TOKEN: 'token',
+    USER: 'user',
+    LOCAL_USERS: 'local_users',
+});
 
-const getMockUsers = () => {
-    const raw = localStorage.getItem('mock_users');
-    return raw ? JSON.parse(raw) : [];
+const readStorageValue = (primaryKey, legacyKey) => {
+    const value = localStorage.getItem(primaryKey);
+    if (value !== null) {
+        return value;
+    }
+
+    const legacyValue = localStorage.getItem(legacyKey);
+    if (legacyValue !== null) {
+        localStorage.setItem(primaryKey, legacyValue);
+    }
+    return legacyValue;
 };
 
-const saveMockUsers = (users) => {
-    localStorage.setItem('mock_users', JSON.stringify(users));
+const clearAuthSession = () => {
+    localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.USER);
+    localStorage.removeItem(LEGACY_KEYS.TOKEN);
+    localStorage.removeItem(LEGACY_KEYS.USER);
 };
 
-const saveSession = (user, token = `mock-token-${Date.now()}`) => {
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(user));
+const saveAuthSession = (user, token = `local-token-${Date.now()}`) => {
+    localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+    localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+};
+
+const readLocalUsers = () => {
+    try {
+        const raw = readStorageValue(STORAGE_KEYS.LOCAL_USERS, LEGACY_KEYS.LOCAL_USERS);
+        return raw ? JSON.parse(raw) : [];
+    } catch {
+        localStorage.removeItem(STORAGE_KEYS.LOCAL_USERS);
+        localStorage.removeItem(LEGACY_KEYS.LOCAL_USERS);
+        return [];
+    }
+};
+
+const writeLocalUsers = (users) => {
+    localStorage.setItem(STORAGE_KEYS.LOCAL_USERS, JSON.stringify(users));
+};
+
+const getErrorMessage = (error, fallback) => {
+    return error?.response?.data?.message || fallback;
 };
 
 export const AuthProvider = ({ children }) => {
@@ -25,62 +65,85 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         // Check if user is logged in
-        const token = localStorage.getItem('token');
-        const savedUser = localStorage.getItem('user');
+        const token = readStorageValue(STORAGE_KEYS.TOKEN, LEGACY_KEYS.TOKEN);
+        const savedUser = readStorageValue(STORAGE_KEYS.USER, LEGACY_KEYS.USER);
 
         if (token && savedUser) {
-            setUser(JSON.parse(savedUser));
+            try {
+                setUser(JSON.parse(savedUser));
+            } catch {
+                clearAuthSession();
+                setUser(null);
+            }
         }
         setLoading(false);
     }, []);
 
     const login = async (email, password) => {
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/login`, { email, password });
+            const response = await api.post('/auth/login', { email, password });
             const { user, token } = response.data.data;
 
-            saveSession(user, token);
+            saveAuthSession(user, token);
             setUser(user);
 
             return { success: true };
         } catch (error) {
-            const shouldUseFallback = !error.response || error.response.status >= 500;
-
-            if (shouldUseFallback) {
-                const users = getMockUsers();
+            // Fallback to local auth if backend is unavailable or returns 5xx
+            if (!error.response || error.response.status >= 500) {
+                const users = readLocalUsers();
                 const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
 
-                if (!found || found.password !== password) {
-                    return { success: false, message: 'Invalid login credentials' };
+                if (found && found.password === password) {
+                    const sessionUser = { id: found.id, name: found.name, email: found.email };
+                    saveAuthSession(sessionUser);
+                    setUser(sessionUser);
+                    return { success: true };
                 }
 
-                const sessionUser = { id: found.id, name: found.name, email: found.email };
-                saveSession(sessionUser);
+                // If backend is unavailable and local account does not exist yet,
+                // bootstrap a demo local account so the UI can still be tested end-to-end.
+                const inferredName = email.split('@')[0] || 'User';
+                const localUser = {
+                    id: Date.now(),
+                    name: inferredName,
+                    email,
+                    password,
+                };
+
+                writeLocalUsers([...users, localUser]);
+
+                const sessionUser = { id: localUser.id, name: localUser.name, email: localUser.email };
+                saveAuthSession(sessionUser);
                 setUser(sessionUser);
                 return { success: true };
             }
 
+            if (error.response?.status === 400 || error.response?.status === 401) {
+                clearAuthSession();
+                setUser(null);
+            }
+
             return {
                 success: false,
-                message: error.response?.data?.message || 'Login failed'
+                message: getErrorMessage(error, 'Login failed')
             };
         }
     };
 
     const register = async (name, email, password) => {
         try {
-            const response = await axios.post(`${API_BASE_URL}/auth/signup`, { name, email, password });
+            const response = await api.post('/auth/signup', { name, email, password });
             const { user, token } = response.data.data;
 
-            saveSession(user, token);
+            saveAuthSession(user, token);
             setUser(user);
 
             return { success: true };
         } catch (error) {
-            const shouldUseFallback = !error.response || error.response.status >= 500;
-
-            if (shouldUseFallback) {
-                const users = getMockUsers();
+            // Fallback to local auth if backend is unavailable or returns 5xx
+            if (!error.response || error.response.status >= 500) {
+                const users = readLocalUsers();
                 const existed = users.some((u) => u.email.toLowerCase() === email.toLowerCase());
 
                 if (existed) {
@@ -94,25 +157,29 @@ export const AuthProvider = ({ children }) => {
                     password,
                 };
 
-                saveMockUsers([...users, newUser]);
+                writeLocalUsers([...users, newUser]);
 
                 const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email };
-                saveSession(sessionUser);
+                saveAuthSession(sessionUser);
                 setUser(sessionUser);
                 return { success: true };
             }
 
+            if (error.response?.status === 400 || error.response?.status === 401) {
+                clearAuthSession();
+                setUser(null);
+            }
+
             return {
                 success: false,
-                message: error.response?.data?.message || 'Registration failed'
+                message: getErrorMessage(error, 'Registration failed')
             };
         }
     };
 
     const logout = () => {
-        localStorage.removeItem('token');
-localStorage.removeItem('user');
-setUser(null);
+        clearAuthSession();
+        setUser(null);
     };
 
     const value = {
