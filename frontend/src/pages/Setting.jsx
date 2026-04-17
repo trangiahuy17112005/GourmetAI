@@ -38,12 +38,12 @@ const Settings = () => {
 
     useEffect(() => {
         loadUserData();
-    }, []);
+    }, [user]);
 
     const loadUserData = () => {
         setProfile({
-            name: dummyUser.name,
-            email: dummyUser.email
+            name: user?.name || dummyUser.name,
+            email: user?.email || dummyUser.email
         });
 
         setPreferences({
