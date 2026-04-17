@@ -9,7 +9,31 @@ if (!process.env.GEMINI_API_KEY) {
   console.error('WARNING: GEMINI_API_KEY is not set. AI features will not work.');
 }
 
-export const generateRecipe = async ({ ingredients, dietaryRestrictions = [], cuisineType = 'any', servings = 4, cookingTime = 'medium' }) => {
+const extractJsonText = (text = '') => {
+  let normalized = String(text).trim();
+
+  // Remove markdown code fences if present
+  if (normalized.startsWith('```json')) {
+    normalized = normalized.replace(/```json\n?/g, '').replace(/```\n?$/g, '');
+  } else if (normalized.startsWith('```')) {
+    normalized = normalized.replace(/```\n?/g, '').replace(/```\n?$/g, '');
+  }
+
+  const firstBrace = normalized.indexOf('{');
+  const lastBrace = normalized.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    return normalized.slice(firstBrace, lastBrace + 1);
+  }
+
+  return normalized;
+};
+
+const parseRecipeJson = (text) => {
+  const jsonText = extractJsonText(text);
+  return JSON.parse(jsonText);
+};
+
+export const generateRecipe = async ({ ingredients, usePantryIngredients = false, dietaryRestrictions = [], cuisineType = 'any', servings = 4, cookingTime = 'medium', variationHint = null }) => {
   const dietaryInfo = dietaryRestrictions.length > 0
     ? `Dietary restrictions: ${dietaryRestrictions.join(', ')}`
     : 'No dietary restrictions';
@@ -20,6 +44,25 @@ export const generateRecipe = async ({ ingredients, dietaryRestrictions = [], cu
     long: 'over 60 minutes'
   };
 
+  const rulesBlock = usePantryIngredients
+    ? `STRICT RULES (pantry mode — must follow):
+- The recipe MUST use ONLY the ingredients listed above as its main ingredients.
+- You are NOT allowed to add extra main ingredients outside the provided list.
+- You may only supplement with basic cooking staples (salt, black pepper, olive oil, water, garlic) if absolutely necessary — nothing else.
+- Keep the dish aligned with the requested cuisine type.
+- Prefer a different dish concept and dish name from previous attempts.
+- Do NOT default to generic roasted vegetable recipes unless ingredients strongly require it.
+
+Make sure the recipe is creative and delicious while staying strictly within the provided pantry ingredients.`
+    : `RULES (ingredient-guided mode):
+- Use the provided ingredients as the primary base of the recipe.
+- You may suggest a small number of common complementary ingredients if they significantly improve the dish (e.g., garlic, butter, cream, broth, lemon) — list them clearly in the ingredients.
+- Keep the dish aligned with the requested cuisine type.
+- Prefer a different dish concept and dish name from previous attempts.
+- Do NOT default to generic roasted vegetable recipes unless ingredients strongly require it.
+
+Make sure the recipe is creative, delicious, and highlights the provided ingredients.`;
+
   const prompt = `Create a detailed recipe with the following requirements:
 
 Available ingredients: ${ingredients.join(', ')}
@@ -27,6 +70,7 @@ ${dietaryInfo}
 Cuisine type: ${cuisineType}
 Servings: ${servings}
 Cooking time: ${timeGuide[cookingTime] || 'any'}
+Variation token: ${variationHint || 'none'}
 
 Please provide a complete recipe in the following JSON format (return valid JSON only, no markdown):
 {
@@ -55,7 +99,7 @@ Please provide a complete recipe in the following JSON format (return valid JSON
   "cookingTips": ["Tip 1", "Tip 2"]
 }
 
-Make sure the recipe is creative, delicious, and uses the provided ingredients efficiently.`;
+${rulesBlock}`;
 
   try {
     const response = await ai.models.generateContent({
@@ -63,18 +107,20 @@ Make sure the recipe is creative, delicious, and uses the provided ingredients e
       contents: prompt,
     });
 
-    const generatedText = response.text.trim();
+    const generatedText = response.text?.trim() || '';
 
-    // Remove markdown code fences if present
-    let jsonText = generatedText;
-    if (jsonText.startsWith('```json')) {
-      jsonText = jsonText.replace(/```json\n?/g, '').replace(/```\n?$/g, '');
-    } else if (jsonText.startsWith('```')) {
-      jsonText = jsonText.replace(/```\n?/g, '');
+    try {
+      return parseRecipeJson(generatedText);
+    } catch (parseError) {
+      // Recovery pass: ask model to reformat only
+      const repairResponse = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: `Convert the following content into ONE valid JSON object only. Do not add markdown.\n\n${generatedText}`,
+      });
+
+      const repairedText = repairResponse.text?.trim() || '';
+      return parseRecipeJson(repairedText);
     }
-
-    const recipe = JSON.parse(jsonText);
-    return recipe;
   } catch (error) {
     console.error('Gemini API error:', error);
     throw new Error('Unable to generate the recipe. Please try again.');

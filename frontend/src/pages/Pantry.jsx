@@ -4,7 +4,6 @@ import Navbar from '../components/Navbar';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../services/api';
-import { dummyPantryItems, getExpiringItems } from '../data/dummyData';
 
 const CATEGORIES = ['Vegetables', 'Fruits', 'Dairy', 'Meat', 'Grains', 'Spices', 'Other'];
 
@@ -23,26 +22,24 @@ const Pantry = () => {
     }, []);
 
     const fetchPantryItems = async () => {
-    try {
-        const response = await api.get('/pantry');
-        const apiItems = response.data?.data?.items || [];
-        setItems(apiItems.length > 0 ? apiItems : dummyPantryItems);
-    } catch (error) {
-        setItems(dummyPantryItems);
-        toast.error('Failed to load pantry items, showing demo data');
-    } finally {
-        setLoading(false);
-    }
+        try {
+            const response = await api.get('/pantry');
+            const apiItems = response.data?.data?.items || [];
+            setItems(apiItems);
+        } catch (error) {
+            toast.error('Failed to load pantry items');
+        } finally {
+            setLoading(false);
+        }
     };
 
     const fetchExpiringItems = async () => {
-    try {
-        const response = await api.get('/pantry/expiring-soon');
-        const apiItems = response.data?.data?.items || [];
-        setExpiringItems(apiItems.length > 0 ? apiItems : getExpiringItems());
-    } catch (error) {
-        setExpiringItems(getExpiringItems());
-    }
+        try {
+            const response = await api.get('/pantry/expiring-soon');
+            setExpiringItems(response.data?.data?.items || []);
+        } catch {
+            setExpiringItems([]);
+        }
     };
 
     useEffect(() => {
@@ -66,25 +63,25 @@ const Pantry = () => {
     };
 
     const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this item?')) return;
+        if (!confirm('Are you sure you want to delete this item?')) return;
 
-    try {
-        await api.delete(`/pantry/${id}`);
-        setItems(items.filter(item => item.id !== id));
-        toast.success('Item deleted');
-    } catch (error) {
-        toast.error('Failed to delete item');
-    }
+        try {
+            await api.delete(`/pantry/${id}`);
+            setItems(items.filter(item => item.id !== id));
+            toast.success('Item deleted');
+        } catch (error) {
+            toast.error('Failed to delete item');
+        }
     };
     if (loading) {
-    return (
-        <div className="min-h-screen bg-gray-50">
-            <Navbar />
-            <div className="flex items-center justify-center h-96">
-                <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+        return (
+            <div className="min-h-screen bg-gray-50">
+                <Navbar />
+                <div className="flex items-center justify-center h-96">
+                    <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
             </div>
-        </div>
-    );
+        );
     }
     return (
         <div className="min-h-screen bg-gray-50">
@@ -179,7 +176,11 @@ const Pantry = () => {
                 <AddItemModal
                     onClose={() => setShowAddModal(false)}
                     onSuccess={(newItem) => {
-                        fetchPantryItems();
+                        if (newItem) {
+                            setItems((prev) => [newItem, ...prev.filter((item) => item.id !== newItem.id)]);
+                        } else {
+                            fetchPantryItems();
+                        }
                         fetchExpiringItems();
                     }}
                 />
@@ -258,22 +259,23 @@ const AddItemModal = ({ onClose, onSuccess }) => {
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (e) => {
-    e.preventDefault();
+        e.preventDefault();
+        setLoading(true);
 
-    try {
-        await api.post('/pantry', {
-            ...formData,
-            quantity: parseFloat(formData.quantity),
-            expiry_date: formData.expiry_date || null
-        });
-        toast.success('Item added to pantry');
-        onSuccess();
-        onClose();
-    } catch (error) {
-        toast.error('Failed to add item');
-    } finally {
-        setLoading(false);
-    }
+        try {
+            const response = await api.post('/pantry', {
+                ...formData,
+                quantity: parseFloat(formData.quantity),
+                expiry_date: formData.expiry_date || null
+            });
+            toast.success('Item added to pantry');
+            onSuccess(response.data?.data?.item);
+            onClose();
+        } catch (error) {
+            toast.error('Failed to add item');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (

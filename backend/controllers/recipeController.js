@@ -13,7 +13,8 @@ export const generateRecipe = async (req, res, next) => {
 			dietaryRestrictions = [],
 			cuisineType = 'any',
 			servings = 4,
-			cookingTime = 'medium'
+			cookingTime = 'medium',
+			variationHint = null
 		} = req.body;
 
 		let finalIngredients = [...ingredients];
@@ -35,10 +36,12 @@ export const generateRecipe = async (req, res, next) => {
 		// Generate recipe using Gemini
 		const recipe = await generateRecipeAI({
 			ingredients: finalIngredients,
+			usePantryIngredients,
 			dietaryRestrictions,
 			cuisineType,
 			servings,
-			cookingTime
+			cookingTime,
+			variationHint
 		});
 
 		res.json({
