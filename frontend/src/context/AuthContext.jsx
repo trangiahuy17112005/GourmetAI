@@ -55,10 +55,16 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            await api.post('/auth/logout', {});
+        } catch {
+            // Ignore API logout errors and proceed with local cleanup.
+        }
+
         localStorage.removeItem('token');
-localStorage.removeItem('user');
-setUser(null);
+        localStorage.removeItem('user');
+        setUser(null);
     };
 
     const value = {

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { ChefHat, Sparkles, Plus, X, Clock, Users } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 
-const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American'];
+const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American', 'Vietnamese'];
 const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Keto', 'Paleo'];
 const COOKING_TIMES = [
     { value: 'quick', label: 'Quick (<30 min)' },
@@ -119,23 +119,31 @@ const handleSaveRecipe = async () => {
 
     setSaving(true);
     try {
+        const normalizedIngredients = (generatedRecipe.ingredients || [])
+            .map((ing) => ({
+                name: String(ing?.name || '').trim(),
+                quantity: Number(ing?.quantity) > 0 ? Number(ing.quantity) : 1,
+                unit: String(ing?.unit || 'pieces').trim() || 'pieces'
+            }))
+            .filter((ing) => ing.name);
+
         await api.post('/recipes', {
             name: generatedRecipe.name,
             description: generatedRecipe.description,
             cuisine_type: generatedRecipe.cuisineType,
             difficulty: generatedRecipe.difficulty,
-            prep_time: generatedRecipe.prepTime,
-            cook_time: generatedRecipe.cookTime,
-            servings: generatedRecipe.servings,
-            instructions: generatedRecipe.instructions,
+            prep_time: Number(generatedRecipe.prepTime) || 0,
+            cook_time: Number(generatedRecipe.cookTime) || 0,
+            servings: Number(generatedRecipe.servings) || 4,
+            instructions: Array.isArray(generatedRecipe.instructions) ? generatedRecipe.instructions : [],
             dietary_tags: generatedRecipe.dietaryTags || [],
-            ingredients: generatedRecipe.ingredients,
+            ingredients: normalizedIngredients,
             nutrition: generatedRecipe.nutrition
         });
 
         toast.success('Recipe saved to your collection!');
     } catch (error) {
-        toast.error('Failed to save recipe');
+        toast.error(error.response?.data?.message || 'Failed to save recipe');
     } finally {
         setSaving(false);
     }
@@ -143,12 +151,12 @@ const handleSaveRecipe = async () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
                 <div className="text-center mb-8">
-                    <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-emerald-500 to-emerald-600 rounded-2xl mb-4">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-linear-to-br from-orange-500 to-amber-500 rounded-2xl mb-4 shadow-sm">
                         <Sparkles className="w-8 h-8 text-white" />
                     </div>
                     <h1 className="text-3xl font-bold text-gray-900">AI Recipe Generator</h1>
@@ -162,15 +170,15 @@ const handleSaveRecipe = async () => {
                             <h2 className="text-lg font-semibold text-gray-900 mb-4">Ingredients</h2>
 
                             {/* Use Pantry Toggle */}
-                            <div className="flex items-center gap-3 mb-4 p-3 bg-emerald-50 rounded-lg">
+                            <div className="flex items-center gap-3 mb-4 p-3 bg-orange-50 border border-orange-100 rounded-lg">
                                 <input
                                     type="checkbox"
                                     id="use-pantry"
                                     checked={usePantry}
                                     onChange={(e) => setUsePantry(e.target.checked)}
-                                    className="w-4 h-4 text-emerald-500 border-gray-300 rounded focus:ring-emerald-500"
+                                    className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
                                 />
-                                <label htmlFor="use-pantry" className="text-sm font-medium text-emerald-900">
+                                <label htmlFor="use-pantry" className="text-sm font-medium text-orange-900">
                                     Use ingredients from my pantry
                                 </label>
                             </div>
@@ -183,11 +191,11 @@ const handleSaveRecipe = async () => {
                                     onChange={(e) => setInputValue(e.target.value)}
                                     onKeyPress={(e) => e.key === 'Enter' && addIngredient()}
                                     placeholder="Add ingredient (e.g., tomatoes)"
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                                 />
                                 <button
                                     onClick={addIngredient}
-                                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors"
+                                    className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors"
                                 >
                                     <Plus className="w-5 h-5" />
                                 </button>
@@ -204,7 +212,7 @@ const handleSaveRecipe = async () => {
                                             {ingredient}
                                             <button
                                                 onClick={() => removeIngredient(ingredient)}
-                                                className="hover:text-red-600 transition-colors"
+                                                className="text-gray-600 hover:text-red-600 transition-colors"
                                             >
                                                 <X className="w-4 h-4" />
                                             </button>
@@ -224,7 +232,7 @@ const handleSaveRecipe = async () => {
                                 <select
                                     value={cuisineType}
                                     onChange={(e) => setCuisineType(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                                 >
                                     {CUISINES.map(cuisine => (
                                         <option key={cuisine} value={cuisine}>{cuisine}</option>
@@ -241,7 +249,7 @@ const handleSaveRecipe = async () => {
                                             key={option}
                                             onClick={() => toggleDietary(option)}
                                             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${dietaryRestrictions.includes(option)
-                                                ? 'bg-emerald-500 text-white'
+                                                ? 'bg-orange-500 text-white'
                                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                                 }`}
                                         >
@@ -262,7 +270,7 @@ const handleSaveRecipe = async () => {
                                     max="12"
                                     value={servings}
                                     onChange={(e) => setServings(parseInt(e.target.value))}
-                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
                                 />
                                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                                     <span>1</span>
@@ -279,7 +287,7 @@ const handleSaveRecipe = async () => {
                                             key={time.value}
                                             onClick={() => setCookingTime(time.value)}
                                             className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${cookingTime === time.value
-                                                ? 'bg-emerald-500 text-white'
+                                                ? 'bg-orange-500 text-white'
                                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                                 }`}
                                         >
@@ -294,7 +302,7 @@ const handleSaveRecipe = async () => {
                         <button
                             onClick={handleGenerate}
                             disabled={generating}
-                            className="w-full bg-linear-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold py-4 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="w-full bg-linear-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-semibold py-4 rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm"
                         >
                             {generating ? (
                                 <>
@@ -320,14 +328,14 @@ const handleSaveRecipe = async () => {
                                     <p className="text-gray-600">{generatedRecipe.description}</p>
 
                                     <div className="flex flex-wrap gap-2 mt-4">
-                                        <span className="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium">
+                                        <span className="px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
                                             {generatedRecipe.cuisineType}
                                         </span>
-                                        <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium capitalize">
+                                        <span className="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-medium capitalize">
                                             {generatedRecipe.difficulty}
                                         </span>
                                         {generatedRecipe.dietaryTags?.map(tag => (
-                                            <span key={tag} className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm font-medium">
+                                            <span key={tag} className="px-3 py-1 bg-orange-50 text-orange-700 border border-orange-200 rounded-full text-sm font-medium">
                                                 {tag}
                                             </span>
                                         ))}
@@ -351,7 +359,7 @@ const handleSaveRecipe = async () => {
                                     <ul className="space-y-2">
                                         {generatedRecipe.ingredients?.map((ing, index) => (
                                             <li key={index} className="flex items-center gap-2 text-gray-700">
-                                                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
+                                                <span className="w-1.5 h-1.5 bg-orange-500 rounded-full"></span>
                                                 {ing.quantity > 0 ? `${ing.quantity} ` : ''}{ing.unit} {ing.name}
                                             </li>
                                         ))}
@@ -364,7 +372,7 @@ const handleSaveRecipe = async () => {
                                     <ol className="space-y-3">
                                         {generatedRecipe.instructions?.map((step, index) => (
                                             <li key={index} className="flex gap-3">
-                                                <span className="shrink-0 w-6 h-6 bg-emerald-500 text-white rounded-full flex items-center justify-center text-sm font-medium">
+                                                <span className="shrink-0 w-6 h-6 bg-orange-500 text-white rounded-full flex items-center justify-center text-sm font-medium">
                                                     {index + 1}
                                                 </span>
                                                 <span className="text-gray-700 pt-0.5">{step}</span>
@@ -389,11 +397,11 @@ const handleSaveRecipe = async () => {
 
                                 {/* Cooking Tips */}
                                 {generatedRecipe.cookingTips && generatedRecipe.cookingTips.length > 0 && (
-                                    <div className="bg-emerald-50 rounded-lg p-4">
-                                        <h3 className="font-semibold text-emerald-900 mb-2">💡 Cooking Tips</h3>
+                                    <div className="bg-orange-50 border border-orange-100 rounded-lg p-4">
+                                        <h3 className="font-semibold text-orange-900 mb-2">💡 Cooking Tips</h3>
                                         <ul className="space-y-1">
                                             {generatedRecipe.cookingTips.map((tip, index) => (
-                                                <li key={index} className="text-sm text-emerald-800">• {tip}</li>
+                                                <li key={index} className="text-sm text-orange-800">• {tip}</li>
                                             ))}
                                         </ul>
                                     </div>
@@ -404,7 +412,7 @@ const handleSaveRecipe = async () => {
                                     <button
                                         onClick={handleSaveRecipe}
                                         disabled={saving}
-                                        className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50"
+                                        className="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-medium py-2.5 rounded-lg transition-colors disabled:opacity-50"
                                     >
                                         {saving ? 'Saving...' : 'Save Recipe'}
                                     </button>
@@ -418,7 +426,7 @@ const handleSaveRecipe = async () => {
                             </div>
                         ) : (
                             <div className="bg-white rounded-xl border border-gray-200 p-12 text-center h-full flex flex-col items-center justify-center">
-                                <ChefHat className="w-16 h-16 text-gray-300 mb-4" />
+                                <ChefHat className="w-16 h-16 text-orange-200 mb-4" />
                                 <p className="text-gray-500">Your generated recipe will appear here</p>
                             </div>
                         )}

@@ -105,6 +105,19 @@ CREATE TABLE IF NOT EXISTS shopping_list_items (
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Refresh Tokens Table
+CREATE TABLE IF NOT EXISTS user_refresh_tokens (
+	id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+	user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+	token_hash VARCHAR(255) NOT NULL,
+	expires_at TIMESTAMP NOT NULL,
+	user_agent TEXT,
+	ip_address VARCHAR(100),
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	revoked_at TIMESTAMP,
+	UNIQUE(token_hash)
+);
+
 -- Create indexes for better query performance
 CREATE INDEX IF NOT EXISTS idx_pantry_user_id ON pantry_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_pantry_category ON pantry_items(category);
@@ -116,6 +129,8 @@ CREATE INDEX IF NOT EXISTS idx_recipes_cuisine ON recipes(cuisine_type);
 CREATE INDEX IF NOT EXISTS idx_meal_plans_user_date ON meal_plans(user_id, meal_date);
 
 CREATE INDEX IF NOT EXISTS idx_shopping_list_user ON shopping_list_items(user_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON user_refresh_tokens(user_id);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_exp ON user_refresh_tokens(expires_at);
 
 -- Function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -127,20 +142,26 @@ END;
 $$ language 'plpgsql';
 
 -- Create triggers for updated_at
+DROP TRIGGER IF EXISTS update_users_updated_at ON users;
 CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_user_preferences_updated_at ON user_preferences;
 CREATE TRIGGER update_user_preferences_updated_at BEFORE UPDATE ON user_preferences
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_pantry_items_updated_at ON pantry_items;
 CREATE TRIGGER update_pantry_items_updated_at BEFORE UPDATE ON pantry_items
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_recipes_updated_at ON recipes;
 CREATE TRIGGER update_recipes_updated_at BEFORE UPDATE ON recipes
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_meal_plans_updated_at ON meal_plans;
 CREATE TRIGGER update_meal_plans_updated_at BEFORE UPDATE ON meal_plans
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_shopping_list_items_updated_at ON shopping_list_items;
 CREATE TRIGGER update_shopping_list_items_updated_at BEFORE UPDATE ON shopping_list_items
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Plus, Search, X, Calendar, AlertCircle } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
+import Pagination from '../components/Pagination';
+import ConfirmDialog from '../components/ConfirmDialog';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import api from '../services/api';
@@ -15,17 +17,35 @@ const Pantry = () => {
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [expiringItems, setExpiringItems] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPages] = useState(1);
+    const [totalItems, setTotalItems] = useState(0);
+    const [deleteLoadingId, setDeleteLoadingId] = useState(null);
+    const [confirmDialog, setConfirmDialog] = useState({
+        isOpen: false,
+        variant: 'delete',
+        title: 'localhost:5173 cho biết',
+        message: '',
+        action: null,
+        payload: null
+    });
 
     useEffect(() => {
         fetchPantryItems();
         fetchExpiringItems();
-    }, []);
+    }, [page]);
+
+    useEffect(() => {
+        filterItems();
+    }, [items, searchQuery, selectedCategory]);
 
     const fetchPantryItems = async () => {
         try {
-            const response = await api.get('/pantry');
-            const apiItems = response.data?.data?.items || [];
-            setItems(apiItems);
+            const response = await api.get(`/pantry?page=${page}&limit=9`);
+            const data = response.data?.data;
+            setItems(data?.items || []);
+            setTotalPages(data?.totalPages || 1);
+            setTotalItems(data?.total || 0);
         } catch (error) {
             toast.error('Failed to load pantry items');
         } finally {
@@ -41,10 +61,6 @@ const Pantry = () => {
             setExpiringItems([]);
         }
     };
-
-    useEffect(() => {
-        filterItems();
-    }, [items, searchQuery, selectedCategory]);
 
     const filterItems = () => {
         let filtered = items;
@@ -63,29 +79,59 @@ const Pantry = () => {
     };
 
     const handleDelete = async (id) => {
-        if (!confirm('Are you sure you want to delete this item?')) return;
+        setConfirmDialog({
+            isOpen: true,
+            variant: 'delete',
+            title: 'localhost:5173 cho biết',
+            message: 'Are you sure you want to delete this item?',
+            action: 'deletePantryItem',
+            payload: { id }
+        });
+    };
 
+    const deletePantryItem = async (id) => {
+        setDeleteLoadingId(id);
         try {
             await api.delete(`/pantry/${id}`);
             setItems(items.filter(item => item.id !== id));
             toast.success('Item deleted');
         } catch (error) {
             toast.error('Failed to delete item');
+        } finally {
+            setDeleteLoadingId(null);
         }
     };
+
+    const closeConfirmDialog = () => {
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false, action: null, payload: null }));
+    };
+
+    const handleConfirmDialog = async () => {
+        const { action, payload } = confirmDialog;
+        closeConfirmDialog();
+
+        if (action === 'deletePantryItem' && payload?.id) {
+            await deletePantryItem(payload.id);
+        }
+    };
+
+    const handlePageChange = (newPage) => {
+        setPage(newPage);
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50">
-                <Navbar />
+                <Sidebar />
                 <div className="flex items-center justify-center h-96">
-                    <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                 </div>
             </div>
         );
     }
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
@@ -96,7 +142,7 @@ const Pantry = () => {
                     </div>
                     <button
                         onClick={() => setShowAddModal(true)}
-                        className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors"
+                        className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors"
                     >
                         <Plus className="w-5 h-5" />
                         Add Item
@@ -129,7 +175,7 @@ const Pantry = () => {
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search ingredients..."
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                             />
                         </div>
 
@@ -152,18 +198,29 @@ const Pantry = () => {
                     </div>
                 </div>
 
+                {/* Items Count */}
+                <div className="mb-4">
+                    <p className="text-sm text-gray-600">
+                        Showing {filteredItems.length} of {totalItems} items
+                    </p>
+                </div>
+
                 {/* Items Grid */}
                 {filteredItems.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredItems.map(item => (
-                            <PantryItemCard
-                                key={item.id}
-                                item={item}
-                                onDelete={handleDelete}
-                                isExpiring={expiringItems.some(exp => exp.id === item.id)}
-                            />
-                        ))}
-                    </div>
+                    <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {filteredItems.map(item => (
+                                <PantryItemCard
+                                    key={item.id}
+                                    item={item}
+                                    onDelete={handleDelete}
+                                    deleting={deleteLoadingId === item.id}
+                                    isExpiring={expiringItems.some(exp => exp.id === item.id)}
+                                />
+                            ))}
+                        </div>
+                        <Pagination page={page} totalPages={totalPages} onPageChange={handlePageChange} color="orange" />
+                    </>
                 ) : (
                     <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
                         <p className="text-gray-500">No items found</p>
@@ -185,6 +242,18 @@ const Pantry = () => {
                     }}
                 />
             )}
+
+            <ConfirmDialog
+                isOpen={confirmDialog.isOpen}
+                title={confirmDialog.title}
+                message={confirmDialog.message}
+                confirmText="OK"
+                cancelText="Cancel"
+                variant={confirmDialog.variant}
+                loading={Boolean(deleteLoadingId)}
+                onConfirm={handleConfirmDialog}
+                onClose={closeConfirmDialog}
+            />
         </div>
     );
 };
@@ -193,7 +262,7 @@ const CategoryButton = ({ label, active, onClick }) => (
     <button
         onClick={onClick}
         className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${active
-            ? 'bg-emerald-500 text-white'
+            ? 'bg-orange-500 text-white'
             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}
     >
@@ -201,7 +270,7 @@ const CategoryButton = ({ label, active, onClick }) => (
     </button>
 );
 
-const PantryItemCard = ({ item, onDelete, isExpiring }) => {
+const PantryItemCard = ({ item, onDelete, isExpiring, deleting }) => {
     const isExpired = item.expiry_date && new Date(item.expiry_date) < new Date();
 
     return (
@@ -214,7 +283,8 @@ const PantryItemCard = ({ item, onDelete, isExpiring }) => {
                 </div>
                 <button
                     onClick={() => onDelete(item.id)}
-                    className="text-gray-400 hover:text-red-500 transition-colors"
+                    disabled={deleting}
+                    className="text-gray-600 hover:text-red-600 hover:bg-red-50 p-1 rounded transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                     <X className="w-5 h-5" />
                 </button>
@@ -283,7 +353,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
             <div className="bg-white rounded-xl max-w-md w-full p-6">
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-xl font-bold text-gray-900">Add Pantry Item</h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                    <button onClick={onClose} className="text-gray-600 hover:text-red-600">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -295,7 +365,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             type="text"
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                             required
                         />
                     </div>
@@ -308,7 +378,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                                 step="0.01"
                                 value={formData.quantity}
                                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                                 required
                             />
                         </div>
@@ -318,7 +388,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             <select
                                 value={formData.unit}
                                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                             >
                                 <option value="pieces">Pieces</option>
                                 <option value="kg">Kilograms</option>
@@ -337,7 +407,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                         <select
                             value={formData.category}
                             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                         >
                             {CATEGORIES.map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
@@ -351,7 +421,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             type="date"
                             value={formData.expiry_date}
                             onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                         />
                     </div>
 
@@ -361,7 +431,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             id="running-low"
                             checked={formData.is_running_low}
                             onChange={(e) => setFormData({ ...formData, is_running_low: e.target.checked })}
-                            className="w-4 h-4 text-emerald-500 border-gray-300 rounded focus:ring-emerald-500"
+                            className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
                         />
                         <label htmlFor="running-low" className="text-sm text-gray-700">
                             Mark as running low
@@ -379,7 +449,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex-1 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                            className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
                         >
                             {loading ? 'Adding...' : 'Add Item'}
                         </button>
@@ -391,3 +461,4 @@ const AddItemModal = ({ onClose, onSuccess }) => {
 };
 
 export default Pantry;
+

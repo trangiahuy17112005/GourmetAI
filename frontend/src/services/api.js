@@ -1,10 +1,20 @@
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+let refreshRequest = null;
 
 // Create axios instance
 const api = axios.create({
     baseURL: API_URL,
+    withCredentials: true,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+const refreshClient = axios.create({
+    baseURL: API_URL,
+    withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
     },
@@ -27,13 +37,57 @@ api.interceptors.request.use(
 // Response interceptor for error handling
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            // Token expired or invalid
+    async (error) => {
+        const originalRequest = error.config;
+        const status = error.response?.status;
+        const isAuthEndpoint = originalRequest?.url?.includes('/auth/login') ||
+            originalRequest?.url?.includes('/auth/signup') ||
+            originalRequest?.url?.includes('/auth/refresh');
+
+        // Don't intercept auth endpoint errors - let them bubble up
+        if (isAuthEndpoint) {
+            return Promise.reject(error);
+        }
+
+        if (status === 401 && !originalRequest?._retry) {
+            originalRequest._retry = true;
+
+            try {
+                if (!refreshRequest) {
+                    refreshRequest = refreshClient.post('/auth/refresh', {});
+                }
+
+                const refreshResponse = await refreshRequest;
+                const nextToken = refreshResponse.data?.data?.token;
+                const nextUser = refreshResponse.data?.data?.user;
+
+                if (!nextToken) {
+                    throw new Error('No refreshed token returned');
+                }
+
+                localStorage.setItem('token', nextToken);
+                if (nextUser) {
+                    localStorage.setItem('user', JSON.stringify(nextUser));
+                }
+
+                originalRequest.headers.Authorization = `Bearer ${nextToken}`;
+                return api(originalRequest);
+            } catch (refreshError) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+                return Promise.reject(refreshError);
+            } finally {
+                refreshRequest = null;
+            }
+        }
+
+        if (status === 401) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             window.location.href = '/login';
         }
+
         return Promise.reject(error);
     }
 );

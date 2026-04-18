@@ -6,8 +6,12 @@ import {
   ChefHat,
   Check,
   Loader2,
+  UtensilsCrossed,
+  BookOpen,
+  CalendarDays,
 } from "lucide-react";
-import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
+import ConfirmDialog from "../components/ConfirmDialog";
 import toast from "react-hot-toast";
 import { format, startOfWeek, addDays } from "date-fns";
 
@@ -35,9 +39,19 @@ const MealPlanner = () => {
   );
   const [mealPlan, setMealPlan] = useState({});
   const [recipes, setRecipes] = useState([]);
+  const [totalRecipes, setTotalRecipes] = useState(0);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    variant: "delete",
+    title: "localhost:5173 cho biết",
+    message: "",
+    action: null,
+    payload: null,
+  });
+  const [removeLoading, setRemoveLoading] = useState(false);
 
   useEffect(() => {
     loadMealPlan();
@@ -65,7 +79,7 @@ const MealPlanner = () => {
       });
       setMealPlan(organized);
     } catch (err) {
-      toast.error("Không thể tải meal plan: " + err.message);
+      toast.error("Failed to load meal plan: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -73,14 +87,17 @@ const MealPlanner = () => {
 
   const loadRecipes = async () => {
     try {
-      const res = await fetch(`${API_BASE}/recipes`, {
+      // Load a larger set for the picker and use API total for accurate stats.
+      const res = await fetch(`${API_BASE}/recipes?page=1&limit=1000`, {
         headers: { ...getAuthHeader() },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Failed to load recipes");
-      setRecipes(data.data?.recipes || []);
+      const apiRecipes = data.data?.recipes || [];
+      setRecipes(apiRecipes);
+      setTotalRecipes(data.data?.total ?? apiRecipes.length);
     } catch (err) {
-      toast.error("Không thể tải danh sách recipe: " + err.message);
+      toast.error("Failed to load recipes: " + err.message);
     }
   };
 
@@ -90,8 +107,18 @@ const MealPlanner = () => {
   };
 
   const handleRemoveMeal = async (mealId) => {
-    if (!confirm("Remove this meal from your plan?")) return;
+    setConfirmDialog({
+      isOpen: true,
+      variant: "delete",
+      title: "localhost:5173 cho biết",
+      message: "Remove this meal from your plan?",
+      action: "removeMeal",
+      payload: { mealId },
+    });
+  };
 
+  const removeMealById = async (mealId) => {
+    setRemoveLoading(true);
     try {
       const res = await fetch(`${API_BASE}/meal-plans/${mealId}`, {
         method: "DELETE",
@@ -112,7 +139,22 @@ const MealPlanner = () => {
       setMealPlan(updatedPlan);
       toast.success("Meal removed");
     } catch (err) {
-      toast.error("Lỗi khi xóa meal: " + err.message);
+      toast.error("Failed to remove meal: " + err.message);
+    } finally {
+      setRemoveLoading(false);
+    }
+  };
+
+  const closeConfirmDialog = () => {
+    setConfirmDialog((prev) => ({ ...prev, isOpen: false, action: null, payload: null }));
+  };
+
+  const handleConfirmDialog = async () => {
+    const { action, payload } = confirmDialog;
+    closeConfirmDialog();
+
+    if (action === "removeMeal" && payload?.mealId) {
+      await removeMealById(payload.mealId);
     }
   };
 
@@ -128,7 +170,7 @@ const MealPlanner = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
+      <Sidebar />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
@@ -230,9 +272,10 @@ const MealPlanner = () => {
                             </p>
                             <button
                               onClick={() => handleRemoveMeal(meal.id)}
-                              className="absolute top-1 right-1 p-1 bg-white rounded hover:bg-red-50 text-gray-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                              disabled={removeLoading}
+                              className="absolute top-1 right-1 p-1 bg-white rounded hover:bg-red-50 text-gray-600 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-70"
                             >
-                              <X className="w-4 h-4" />
+                              {removeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                             </button>
                           </div>
                         </div>
@@ -254,14 +297,23 @@ const MealPlanner = () => {
         {/* Stats */}
         <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+              <UtensilsCrossed className="w-5 h-5" />
+            </div>
             <p className="text-sm text-gray-600">Meals Planned</p>
             <p className="text-2xl font-bold text-gray-900">{totalMeals}</p>
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+              <BookOpen className="w-5 h-5" />
+            </div>
             <p className="text-sm text-gray-600">Total Recipes</p>
-            <p className="text-2xl font-bold text-gray-900">{recipes.length}</p>
+            <p className="text-2xl font-bold text-gray-900">{totalRecipes}</p>
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-4">
+            <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+              <CalendarDays className="w-5 h-5" />
+            </div>
             <p className="text-sm text-gray-600">This Week</p>
             <p className="text-2xl font-bold text-gray-900">
               {format(weekStart, "MMM d")} -{" "}
@@ -270,6 +322,18 @@ const MealPlanner = () => {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmText="OK"
+        cancelText="Cancel"
+        variant={confirmDialog.variant}
+        loading={removeLoading}
+        onConfirm={handleConfirmDialog}
+        onClose={closeConfirmDialog}
+      />
 
       {/* Add Meal Modal */}
       {showAddModal && selectedSlot && (
@@ -331,7 +395,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
       toast.success("Meal added to plan");
       onSuccess(); // trigger reload from BE
     } catch (err) {
-      toast.error("Lỗi khi thêm meal: " + err.message);
+      toast.error("Failed to add meal: " + err.message);
     } finally {
       setLoading(false);
     }
@@ -349,7 +413,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="text-gray-600 hover:text-red-600"
           >
             <X className="w-6 h-6" />
           </button>
@@ -415,7 +479,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
                 <ChefHat className="w-12 h-12 text-gray-300 mx-auto mb-2" />
                 <p className="text-gray-500">
                   {recipes.length === 0
-                    ? "Bạn chưa có recipe nào. Hãy tạo recipe trước!"
+                    ? "You don't have any recipes yet. Create a recipe first!"
                     : "No recipes found"}
                 </p>
               </div>
@@ -446,3 +510,4 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
 };
 
 export default MealPlanner;
+

@@ -1,15 +1,32 @@
 import { useState, useEffect } from 'react';
-import { ShoppingCart, Plus, X, Check, Trash2 } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import { ShoppingCart, Plus, X, Check, Trash2, BookPlus, RefreshCw } from 'lucide-react';
+import Sidebar from '../components/Sidebar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 
-const CATEGORIES = ['Produce', 'Dairy', 'Meat', 'Grains', 'Spices', 'Beverages', 'Other'];
+const CATEGORIES = ['Vegetables', 'Fruits', 'Dairy', 'Meat', 'Grains', 'Spices', 'Other'];
 
 const ShoppingList = () => {
     const [items, setItems] = useState([]);
     const [groupedItems, setGroupedItems] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
+    const [confirmDialog, setConfirmDialog] = useState({
+        isOpen: false,
+        variant: 'delete',
+        title: 'localhost:5173 cho biết',
+        message: '',
+        action: null
+    });
+    const [actionLoading, setActionLoading] = useState({
+        loadRecipes: false,
+        addToPantry: false,
+        clearChecked: false,
+        clearAll: false,
+        addItem: false,
+        deletingItemId: null,
+        confirming: false
+    });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -26,20 +43,21 @@ const ShoppingList = () => {
                 ? list.flatMap(item => item.items ? item.items.map(i => ({ ...i, category: item.category })) : [item])
                 : [];
             setItems(flatItems);
-            organizeByCategory(flatItems);
+            organizeByGroup(flatItems);
         } catch (error) {
+            console.error('Error fetching shopping list:', error);
             toast.error('Failed to load shopping list');
         } finally {
             setLoading(false);
         }
     };
 
-    const organizeByCategory = (itemsList) => {
+    const organizeByGroup = (itemsList) => {
         const grouped = {};
         itemsList.forEach(item => {
-            const category = item.category || 'Other';
-            if (!grouped[category]) grouped[category] = [];
-            grouped[category].push(item);
+            const group = item.category || 'Other';
+            if (!grouped[group]) grouped[group] = [];
+            grouped[group].push(item);
         });
         setGroupedItems(grouped);
     };
@@ -50,62 +68,186 @@ const ShoppingList = () => {
             item.id === id ? { ...item, is_checked: !item.is_checked } : item
         );
         setItems(updatedItems);
-        organizeByCategory(updatedItems);
+        organizeByGroup(updatedItems);
 
         try {
-            await api.put(`/shopping-list/${id}/toggle`);
+            await api.put(`/shopping-list/${id}/toggle`, {});
         } catch (error) {
+            console.error('Error toggling item:', error);
             // Rollback on error
             setItems(items);
-            organizeByCategory(items);
+            organizeByGroup(items);
             toast.error('Failed to update item');
         }
     };
 
     const handleDeleteItem = async (id) => {
+        openConfirmDialog({
+            variant: 'delete',
+            message: 'Are you sure you want to delete this item?',
+            action: 'deleteItem',
+            payload: { id }
+        });
+    };
+
+    const deleteItemById = async (id) => {
+        setActionLoading((prev) => ({ ...prev, deletingItemId: id }));
         try {
             await api.delete(`/shopping-list/${id}`);
             const updatedItems = items.filter(item => item.id !== id);
             setItems(updatedItems);
-            organizeByCategory(updatedItems);
+            organizeByGroup(updatedItems);
             toast.success('Item removed');
         } catch (error) {
             toast.error('Failed to delete item');
+        } finally {
+            setActionLoading((prev) => ({ ...prev, deletingItemId: null }));
         }
     };
 
     const handleClearChecked = async () => {
-        if (!confirm('Remove all checked items?')) return;
+        openConfirmDialog({
+            variant: 'delete',
+            message: 'Remove all checked items?',
+            action: 'clearChecked'
+        });
+    };
 
+    const clearCheckedItems = async () => {
+        setActionLoading((prev) => ({ ...prev, clearChecked: true }));
         try {
             await api.delete('/shopping-list/clear/checked');
             const updatedItems = items.filter(item => !item.is_checked);
             setItems(updatedItems);
-            organizeByCategory(updatedItems);
+            organizeByGroup(updatedItems);
             toast.success('Checked items cleared');
         } catch (error) {
             toast.error('Failed to clear items');
+        } finally {
+            setActionLoading((prev) => ({ ...prev, clearChecked: false }));
         }
     };
 
     const handleAddToPantry = async () => {
         const checkedCount = items.filter(item => item.is_checked).length;
         if (checkedCount === 0) {
-            toast.error('No items checked');
+            openConfirmDialog({
+                variant: 'info',
+                message: 'No items checked',
+                action: 'noop'
+            });
             return;
         }
 
-        if (!confirm(`Add ${checkedCount} checked items to pantry?`)) return;
+        openConfirmDialog({
+            variant: 'add',
+            message: `Add ${checkedCount} checked items to pantry?`,
+            action: 'addToPantry'
+        });
+    };
 
+    const addCheckedItemsToPantry = async () => {
+        setActionLoading((prev) => ({ ...prev, addToPantry: true }));
         try {
             await api.post('/shopping-list/add-to-pantry');
             const updatedItems = items.filter(item => !item.is_checked);
             setItems(updatedItems);
-            organizeByCategory(updatedItems);
+            organizeByGroup(updatedItems);
             toast.success('Items added to pantry');
         } catch (error) {
-            toast.error('Failed to add items to pantry');
+            toast.error(error.response?.data?.message || 'Failed to add items to pantry');
+        } finally {
+            setActionLoading((prev) => ({ ...prev, addToPantry: false }));
         }
+    };
+
+    const handleLoadFromRecipes = async () => {
+        if (actionLoading.loadRecipes) return;
+        setActionLoading((prev) => ({ ...prev, loadRecipes: true }));
+        try {
+            const response = await api.post('/shopping-list/load-from-recipes', {});
+            await fetchShoppingList();
+            const total = response.data?.data?.total ?? 0;
+            toast.success(`Loaded ${total} ingredients from recipes`);
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to load ingredients from recipes');
+        } finally {
+            setActionLoading((prev) => ({ ...prev, loadRecipes: false }));
+        }
+    };
+
+    const handleClearAll = async () => {
+        if (totalCount === 0) {
+            toast.error('Shopping list is already empty');
+            return;
+        }
+
+        openConfirmDialog({
+            variant: 'delete',
+            message: 'Clear all items in shopping list?',
+            action: 'clearAll'
+        });
+    };
+
+    const clearAllItems = async () => {
+        setActionLoading((prev) => ({ ...prev, clearAll: true }));
+        try {
+            await api.delete('/shopping-list/clear/all');
+            setItems([]);
+            setGroupedItems({});
+            toast.success('All shopping items cleared');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to clear all items');
+        } finally {
+            setActionLoading((prev) => ({ ...prev, clearAll: false }));
+        }
+    };
+
+    const openConfirmDialog = ({ variant, message, action, payload = null }) => {
+        setConfirmDialog({
+            isOpen: true,
+            variant,
+            title: 'localhost:5173 cho biết',
+            message,
+            action,
+            payload
+        });
+    };
+
+    const closeConfirmDialog = () => {
+        setConfirmDialog((prev) => ({ ...prev, isOpen: false, action: null, payload: null }));
+    };
+
+    const handleConfirmDialog = async () => {
+        const { action, payload } = confirmDialog;
+        setActionLoading((prev) => ({ ...prev, confirming: true }));
+        closeConfirmDialog();
+
+        if (action === 'addToPantry') {
+            await addCheckedItemsToPantry();
+            setActionLoading((prev) => ({ ...prev, confirming: false }));
+            return;
+        }
+
+        if (action === 'clearChecked') {
+            await clearCheckedItems();
+            setActionLoading((prev) => ({ ...prev, confirming: false }));
+            return;
+        }
+
+        if (action === 'clearAll') {
+            await clearAllItems();
+            setActionLoading((prev) => ({ ...prev, confirming: false }));
+            return;
+        }
+
+        if (action === 'deleteItem' && payload?.id) {
+            await deleteItemById(payload.id);
+            setActionLoading((prev) => ({ ...prev, confirming: false }));
+            return;
+        }
+
+        setActionLoading((prev) => ({ ...prev, confirming: false }));
     };
 
     const checkedCount = items.filter(item => item.is_checked).length;
@@ -114,9 +256,9 @@ const ShoppingList = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50">
-                <Navbar />
+                <Sidebar />
                 <div className="flex items-center justify-center h-96">
-                    <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                 </div>
             </div>
         );
@@ -124,7 +266,7 @@ const ShoppingList = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
@@ -138,47 +280,73 @@ const ShoppingList = () => {
                 {/* Actions */}
                 <div className="flex flex-wrap gap-3 mb-6">
                     <button
-                        onClick={() => setShowAddModal(true)}
-                        className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors"
+                        onClick={handleLoadFromRecipes}
+                        disabled={actionLoading.loadRecipes}
+                        className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                     >
-                        <Plus className="w-5 h-5" />
+                        {actionLoading.loadRecipes ? <RefreshCw className="w-5 h-5 animate-spin" /> : <BookPlus className="w-5 h-5" />}
+                        {actionLoading.loadRecipes ? 'Loading...' : 'Load from Recipes'}
+                    </button>
+                    <button
+                        onClick={() => {
+                            setActionLoading((prev) => ({ ...prev, addItem: true }));
+                            setShowAddModal(true);
+                            setTimeout(() => setActionLoading((prev) => ({ ...prev, addItem: false })), 120);
+                        }}
+                        disabled={actionLoading.addItem}
+                        className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        {actionLoading.addItem ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
                         Add Item
                     </button>
                     {checkedCount > 0 && (
                         <>
                             <button
                                 onClick={handleAddToPantry}
-                                className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors"
+                                disabled={actionLoading.addToPantry}
+                                className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             >
-                                <ShoppingCart className="w-5 h-5" />
-                                Add to Pantry ({checkedCount})
+                                {actionLoading.addToPantry ? <RefreshCw className="w-5 h-5 animate-spin" /> : <ShoppingCart className="w-5 h-5" />}
+                                {actionLoading.addToPantry ? 'Adding...' : `Add to Pantry (${checkedCount})`}
                             </button>
                             <button
                                 onClick={handleClearChecked}
-                                className="flex items-center gap-2 border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2.5 rounded-lg font-medium transition-colors"
+                                disabled={actionLoading.clearChecked}
+                                className="flex items-center gap-2 bg-rose-100 text-rose-800 border border-rose-200 hover:bg-rose-200 px-4 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                             >
-                                <Trash2 className="w-5 h-5" />
-                                Clear Checked
+                                {actionLoading.clearChecked ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                                {actionLoading.clearChecked ? 'Clearing...' : 'Clear Checked'}
                             </button>
                         </>
+                    )}
+                    {totalCount > 0 && (
+                        <button
+                            onClick={handleClearAll}
+                            disabled={actionLoading.clearAll}
+                            className="flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-4 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                            {actionLoading.clearAll ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                            {actionLoading.clearAll ? 'Clearing...' : 'Clear All'}
+                        </button>
                     )}
                 </div>
 
                 {/* Shopping List */}
                 {totalCount > 0 ? (
                     <div className="space-y-6">
-                        {Object.entries(groupedItems).map(([category, categoryItems]) => (
-                            <div key={category} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                                <div className="bg-gray-50 px-6 py-3 border-b border-gray-200">
-                                    <h2 className="font-semibold text-gray-900">{category}</h2>
+                        {Object.entries(groupedItems).map(([groupName, groupItems]) => (
+                            <div key={groupName} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                                <div className="bg-gradient-to-r from-orange-50 to-amber-50 px-6 py-3 border-b border-orange-100">
+                                    <h2 className="font-bold text-lg text-orange-900 tracking-tight">{groupName}</h2>
                                 </div>
                                 <div className="divide-y divide-gray-100">
-                                    {categoryItems.map(item => (
+                                    {groupItems.map(item => (
                                         <ShoppingListItem
                                             key={item.id}
                                             item={item}
                                             onToggle={handleToggleChecked}
                                             onDelete={handleDeleteItem}
+                                            deleting={actionLoading.deletingItemId === item.id}
                                         />
                                     ))}
                                 </div>
@@ -191,7 +359,7 @@ const ShoppingList = () => {
                         <p className="text-gray-500 mb-4">Your shopping list is empty</p>
                         <button
                             onClick={() => setShowAddModal(true)}
-                            className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-2.5 rounded-lg font-medium transition-colors"
+                            className="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg font-medium transition-colors"
                         >
                             <Plus className="w-5 h-5" />
                             Add First Item
@@ -210,17 +378,29 @@ const ShoppingList = () => {
                     }}
                 />
             )}
+
+            <ConfirmDialog
+                isOpen={confirmDialog.isOpen}
+                title={confirmDialog.title}
+                message={confirmDialog.message}
+                confirmText="OK"
+                cancelText="Cancel"
+                variant={confirmDialog.variant}
+                loading={actionLoading.confirming}
+                onConfirm={handleConfirmDialog}
+                onClose={closeConfirmDialog}
+            />
         </div>
     );
 };
 
-const ShoppingListItem = ({ item, onToggle, onDelete }) => {
+const ShoppingListItem = ({ item, onToggle, onDelete, deleting }) => {
     return (
         <div className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition-colors group">
             <button onClick={() => onToggle(item.id)} className="shrink-0">
                 <div className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${item.is_checked
-                    ? 'bg-emerald-500 border-emerald-500'
-                    : 'border-gray-300 hover:border-emerald-500'
+                    ? 'bg-orange-500 border-orange-500'
+                    : 'border-gray-300 hover:border-orange-500'
                     }`}>
                     {item.is_checked && <Check className="w-4 h-4 text-white" />}
                 </div>
@@ -233,16 +413,17 @@ const ShoppingListItem = ({ item, onToggle, onDelete }) => {
                 <p className={`text-sm ${item.is_checked ? 'text-gray-400' : 'text-gray-600'}`}>
                     {item.quantity} {item.unit}
                     {item.from_meal_plan && (
-                        <span className="ml-2 text-xs text-emerald-600">• From meal plan</span>
+                        <span className="ml-2 text-xs text-orange-600">• From meal plan</span>
                     )}
                 </p>
             </div>
 
             <button
                 onClick={() => onDelete(item.id)}
-                className="shrink-0 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                disabled={deleting}
+                className="shrink-0 p-2.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
-                <X className="w-5 h-5" />
+                {deleting ? <RefreshCw className="w-5 h-5 animate-spin" /> : <X className="w-5 h-5" />}
             </button>
         </div>
     );
@@ -279,7 +460,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
             <div className="bg-white rounded-xl max-w-md w-full p-6">
                 <div className="flex items-center justify-between mb-6">
                     <h2 className="text-xl font-bold text-gray-900">Add Item</h2>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                    <button onClick={onClose} className="text-gray-600 hover:text-red-600">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -291,7 +472,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             type="text"
                             value={formData.ingredient_name}
                             onChange={(e) => setFormData({ ...formData, ingredient_name: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                             required
                         />
                     </div>
@@ -304,7 +485,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                                 step="0.01"
                                 value={formData.quantity}
                                 onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                                 required
                             />
                         </div>
@@ -314,7 +495,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                             <select
                                 value={formData.unit}
                                 onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                             >
                                 <option value="pieces">Pieces</option>
                                 <option value="kg">Kilograms</option>
@@ -333,7 +514,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                         <select
                             value={formData.category}
                             onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                         >
                             {CATEGORIES.map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
@@ -352,7 +533,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex-1 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                            className="flex-1 px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
                         >
                             {loading ? 'Adding...' : 'Add Item'}
                         </button>

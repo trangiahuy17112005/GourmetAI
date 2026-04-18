@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import { ChefHat, Calendar, Clock, Sparkles, PackageOpen, Utensils, CalendarCheck } from 'lucide-react';
+import Sidebar from '../components/Sidebar';
+import { Sparkles, PackageOpen, Utensils, CalendarCheck } from 'lucide-react';
 import api from '../services/api';
 
 
@@ -47,9 +47,9 @@ const Dashboard = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50">
-                <Navbar />
+                <Sidebar />
                 <div className="flex items-center justify-center h-96">
-                    <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                 </div>
             </div>
         );
@@ -57,7 +57,7 @@ const Dashboard = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
@@ -150,17 +150,11 @@ const Dashboard = () => {
                                     <Link
                                         key={recipe.id}
                                         to={`/recipes/${recipe.id}`}
-                                        className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors"
+                                        className="block no-underline p-4 rounded-lg border border-gray-100"
                                     >
-                                        <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                                            <ChefHat className="w-6 h-6 text-orange-600" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="font-medium text-gray-900 truncate">{recipe.name}</h3>
-                                            <p className="text-sm text-gray-500 flex items-center gap-1">
-                                                <Clock className="w-3 h-3" />
-                                                {recipe.cook_time} mins
-                                            </p>
+                                        <div className="min-w-0">
+                                            <h3 className="font-semibold text-gray-900 truncate mb-2">{recipe.name}</h3>
+                                            <RecipeMeta recipe={recipe} />
                                         </div>
                                     </Link>
                                 ))}
@@ -184,14 +178,16 @@ const Dashboard = () => {
                                 {upcomingMeals.map((meal) => (
                                     <div
                                         key={meal.id}
-                                        className="flex items-center gap-3 p-3 rounded-lg border border-gray-100"
+                                        className="p-4 rounded-lg border border-gray-100"
                                     >
-                                        <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                                            <Calendar className="w-6 h-6 text-orange-600" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="font-medium text-gray-900 truncate">{meal.recipe_name}</h3>
-                                            <p className="text-sm text-gray-500 capitalize">{meal.meal_type}</p>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center justify-between gap-2 mb-2">
+                                                <h3 className="font-semibold text-gray-900 truncate">{meal.recipe_name}</h3>
+                                                <span className="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700 capitalize">
+                                                    {meal.meal_type}
+                                                </span>
+                                            </div>
+                                            <RecipeMeta recipe={meal} />
                                         </div>
                                     </div>
                                 ))}
@@ -224,6 +220,45 @@ const StatCard = ({ icon, label, value, color }) => {
                     <p className="text-sm text-gray-600">{label}</p>
                     <p className="text-2xl font-bold text-gray-900">{value}</p>
                 </div>
+            </div>
+        </div>
+    );
+};
+
+const RecipeMeta = ({ recipe }) => {
+    const prep = Number(recipe.prep_time) || 0;
+    const cook = Number(recipe.cook_time) || 0;
+    const total = prep + cook;
+    const kcal = recipe.calories != null ? Number(recipe.calories) : null;
+    const firstTag = Array.isArray(recipe.dietary_tags) && recipe.dietary_tags.length > 0
+        ? recipe.dietary_tags[0]
+        : null;
+
+    return (
+        <div className="space-y-2">
+            <div className="flex flex-wrap gap-2">
+                {recipe.cuisine_type && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">
+                        {recipe.cuisine_type}
+                    </span>
+                )}
+                {recipe.difficulty && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium capitalize bg-amber-100 text-amber-700">
+                        {recipe.difficulty}
+                    </span>
+                )}
+                {firstTag && (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-violet-100 text-violet-700">
+                        {firstTag}
+                    </span>
+                )}
+            </div>
+
+            <div className="text-sm text-gray-700 font-medium leading-6 flex flex-wrap items-center gap-x-4 gap-y-1 no-underline">
+                <span className="no-underline">{total > 0 ? `${total} min` : '- min'}</span>
+                <span className="no-underline">Prep: {prep} min</span>
+                <span className="no-underline">Cook: {cook} min</span>
+                <span className="no-underline">{kcal != null ? `${kcal} kcal` : '- kcal'}</span>
             </div>
         </div>
     );

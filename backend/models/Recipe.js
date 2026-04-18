@@ -105,40 +105,50 @@ class Recipe {
   }
 
   /**
-   * Lấy tất cả công thức nấu ăn của người dùng với bộ lọc
+   * Lấy tất cả công thức nấu ăn của người dùng với bộ lọc (includes shared demo data)
    */
   static async findByUserId(userId, filters = {}) {
-    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1';
-    const params = [userId];
-    let paramCount = 1;
+    // Get demo user ID for shared data
+    const demoUserResult = await db.query("SELECT id FROM users WHERE email = 'demo@gourmet.com'");
+    const demoUserId = demoUserResult.rows[0]?.id;
+
+    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1 OR r.user_id = $2';
+    let countQuery = 'SELECT COUNT(*) as total FROM recipes r WHERE r.user_id = $1 OR r.user_id = $2';
+    const params = [userId, demoUserId];
+    let paramCount = 2;
 
     if (filters.search) {
       paramCount++;
       query += ` AND (r.name ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`;
+      countQuery += ` AND (r.name ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`;
       params.push(`%${filters.search}%`);
     }
 
     if (filters.cuisine_type) {
       paramCount++;
       query += ` AND r.cuisine_type = $${paramCount}`;
+      countQuery += ` AND r.cuisine_type = $${paramCount}`;
       params.push(filters.cuisine_type);
     }
 
     if (filters.difficulty) {
       paramCount++;
       query += ` AND r.difficulty = $${paramCount}`;
+      countQuery += ` AND r.difficulty = $${paramCount}`;
       params.push(filters.difficulty);
     }
 
     if (filters.dietary_tag) {
       paramCount++;
       query += ` AND $${paramCount} = ANY(r.dietary_tags)`;
+      countQuery += ` AND $${paramCount} = ANY(r.dietary_tags)`;
       params.push(filters.dietary_tag);
     }
 
     if (filters.max_cook_time) {
       paramCount++;
       query += ` AND r.cook_time <= $${paramCount}`;
+      countQuery += ` AND r.cook_time <= $${paramCount}`;
       params.push(filters.max_cook_time);
     }
 
@@ -148,7 +158,7 @@ class Recipe {
     query += ` ORDER BY r.${sortBy} ${sortOrder}`;
 
     // Phân trang
-    const limit = filters.limit || 20;
+    const limit = filters.limit || 10;
     const offset = filters.offset || 0;
     paramCount++;
     query += ` LIMIT $${paramCount}`;
@@ -158,7 +168,18 @@ class Recipe {
     params.push(offset);
 
     const result = await db.query(query, params);
-    return result.rows;
+    
+    const countParams = [userId, demoUserId];
+    if (filters.search) countParams.push(`%${filters.search}%`);
+    if (filters.cuisine_type) countParams.push(filters.cuisine_type);
+    if (filters.difficulty) countParams.push(filters.difficulty);
+    if (filters.dietary_tag) countParams.push(filters.dietary_tag);
+    if (filters.max_cook_time) countParams.push(filters.max_cook_time);
+    
+    const countResult = await db.query(countQuery, countParams);
+    const total = parseInt(countResult.rows[0].total);
+
+    return { recipes: result.rows, total };
   }
 
   /**

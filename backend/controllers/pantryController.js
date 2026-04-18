@@ -5,17 +5,26 @@ import PantryItem from '../models/PantryItem.js';
  */
 export const getPantryItems = async (req, res, next) => {
 	try {
-		const { category, is_running_low, search } = req.query;
+		const { category, is_running_low, search, page = 1, limit = 9 } = req.query;
+		const offset = (parseInt(page) - 1) * parseInt(limit);
 
-		const items = await PantryItem.findByUserId(req.user.id, {
+		const result = await PantryItem.findByUserId(req.user.id, {
 			category,
 			is_running_low: is_running_low === 'true' ? true : undefined,
-			search
+			search,
+			limit: parseInt(limit),
+			offset
 		});
 
 		res.json({
 			success: true,
-			data: { items }
+			data: { 
+				items: result.items,
+				total: result.total,
+				page: parseInt(page),
+				limit: parseInt(limit),
+				totalPages: Math.ceil(result.total / parseInt(limit))
+			}
 		});
 	} catch (error) {
 		next(error);

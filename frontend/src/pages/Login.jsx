@@ -13,18 +13,25 @@ const Login = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        console.log('Form submitted with:', { email, password });
         setLoading(true);
 
-        const result = await login(email, password);
+        try {
+            const result = await login(email, password);
+            console.log('Login result:', result);
 
-        if (result.success) {
-            toast.success('Welcome back!');
-            navigate('/');
-        } else {
-            toast.error(result.message);
+            if (result.success) {
+                toast.success('Welcome back!');
+                navigate('/');
+            } else {
+                toast.error(result.message || 'Login failed');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            toast.error('An error occurred. Please try again.');
+        } finally {
+            setLoading(false);
         }
-
-        setLoading(false);
     };
 
     return (
@@ -82,7 +89,7 @@ const Login = () => {
 
                         {/* Forgot Password */}
                         <div className="flex items-center justify-end">
-                            <Link to="/reset-password" className="text-sm text-orange-500 hover:text-orange-600 font-medium">
+                            <Link to="/forgot-password" className="text-sm text-orange-500 hover:text-orange-600 font-medium">
                                 Forgot password?
                             </Link>
                         </div>

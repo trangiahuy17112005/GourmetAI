@@ -1,0 +1,29 @@
+{
+  "name": "gourmetai",
+  "version": "1.0.0",
+  "description": "AI-Powered Recipe Generator with Smart Pantry Management",
+  "private": true,
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "test:backend": "cd backend && npm test",
+    "build:frontend": "cd frontend && npm run build",
+    "migrate": "cd backend && npm run migrate",
+    "seed": "cd backend && npm run seed"
+  },
+  "keywords": [
+    "recipe",
+    "ai",
+    "gemini",
+    "pantry",
+    "meal-planning",
+    "cooking"
+  ],
+  "author": "GourmetAI Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

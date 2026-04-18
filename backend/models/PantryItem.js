@@ -19,12 +19,17 @@ class PantryItem {
   }
 
   /**
-   * Get all pantry items of a user
+   * Get all pantry items of a user with pagination and count (includes shared demo data)
    */
   static async findByUserId(userId, filters = {}) {
-    let query = 'SELECT * FROM pantry_items WHERE user_id = $1';
-    const params = [userId];
-    let paramCount = 1;
+    // Get demo user ID for shared data
+    const demoUserResult = await db.query("SELECT id FROM users WHERE email = 'demo@gourmet.com'");
+    const demoUserId = demoUserResult.rows[0]?.id;
+
+    // Query: user's data OR demo user's data (shared)
+    let query = 'SELECT * FROM pantry_items WHERE user_id = $1 OR user_id = $2';
+    const params = [userId, demoUserId];
+    let paramCount = 2;
 
     if (filters.category) {
       paramCount++;
@@ -44,10 +49,46 @@ class PantryItem {
       params.push(`%${filters.search}%`);
     }
 
-    query += ' ORDER BY created_at DESC';
+    query += ' ORDER BY (user_id != $2) DESC, created_at DESC';
+
+    const limit = filters.limit || 10;
+    const offset = filters.offset || 0;
+    paramCount++;
+    query += ` LIMIT $${paramCount}`;
+    params.push(limit);
+    paramCount++;
+    query += ` OFFSET $${paramCount}`;
+    params.push(offset);
 
     const result = await db.query(query, params);
-    return result.rows;
+    
+    let countResult;
+    if (filters.category || filters.is_running_low !== undefined || filters.search) {
+      let countQuery = 'SELECT COUNT(*) as total FROM pantry_items WHERE user_id = $1';
+      const countParams = [userId];
+      let countIdx = 2;
+      if (filters.category) {
+        countQuery += ` AND category = $${countIdx}`;
+        countParams.push(filters.category);
+        countIdx++;
+      }
+      if (filters.is_running_low !== undefined) {
+        countQuery += ` AND is_running_low = $${countIdx}`;
+        countParams.push(filters.is_running_low);
+        countIdx++;
+      }
+      if (filters.search) {
+        countQuery += ` AND name ILIKE $${countIdx}`;
+        countParams.push(`%${filters.search}%`);
+      }
+      countResult = await db.query(countQuery, countParams);
+    } else {
+      countResult = await db.query('SELECT COUNT(*) as total FROM pantry_items WHERE user_id = $1', [userId]);
+    }
+    
+    const total = parseInt(countResult.rows[0].total);
+
+    return { items: result.rows, total };
   }
 
   /**

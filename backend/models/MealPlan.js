@@ -60,9 +60,12 @@ class MealPlan {
    */
   static async getUpcoming(userId, limit = 5) {
     const result = await db.query(
-      `SELECT mp.*, r.name as recipe_name, r.image_url
+      `SELECT mp.*, r.name as recipe_name, r.image_url,
+              r.prep_time, r.cook_time, r.cuisine_type, r.difficulty, r.dietary_tags,
+              rn.calories
        FROM meal_plans mp
        JOIN recipes r ON mp.recipe_id = r.id
+       LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id
        WHERE mp.user_id = $1
        AND mp.meal_date >= CURRENT_DATE
        ORDER BY mp.meal_date ASC,

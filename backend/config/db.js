@@ -19,7 +19,26 @@ pool.on('error', (err) => {
     process.exit(-1);
 })
 
+const warnOnPotentialRawQuery = (text, params) => {
+    if (typeof text !== 'string') return;
+
+    const hasPlaceholders = /\$\d+/.test(text);
+    const hasParams = Array.isArray(params) && params.length > 0;
+
+    if (!hasPlaceholders && !hasParams) {
+        console.warn('[SQL SAFETY] Non-parameterized query detected. Verify this query does not concatenate user input.');
+        return;
+    }
+
+    if (!hasPlaceholders && hasParams) {
+        console.warn('[SQL SAFETY] Query received params without placeholders. Check query construction for correctness.');
+    }
+};
+
 export default {
-    query : (text, params) => pool.query(text, params),
+    query : (text, params) => {
+        warnOnPotentialRawQuery(text, params);
+        return pool.query(text, params);
+    },
     pool
 }
