@@ -269,7 +269,7 @@ const RecipeDetail = () => {
                         {/* User Notes */}
                         {recipe.user_notes && (
                             <div className="bg-orange-50 rounded-xl border border-orange-200 p-6">
-                                <h3 className="font-semibold text-orange-900 mb-2">📝 Notes</h3>
+                                <h3 className="font-semibold text-orange-900 mb-2">Notes</h3>
                                 <p className="text-orange-800">{recipe.user_notes}</p>
                             </div>
                         )}

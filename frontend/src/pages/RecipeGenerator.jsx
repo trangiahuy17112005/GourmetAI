@@ -398,7 +398,7 @@ const handleSaveRecipe = async () => {
                                 {/* Cooking Tips */}
                                 {generatedRecipe.cookingTips && generatedRecipe.cookingTips.length > 0 && (
                                     <div className="bg-orange-50 border border-orange-100 rounded-lg p-4">
-                                        <h3 className="font-semibold text-orange-900 mb-2">💡 Cooking Tips</h3>
+                                        <h3 className="font-semibold text-orange-900 mb-2">Cooking Tips</h3>
                                         <ul className="space-y-1">
                                             {generatedRecipe.cookingTips.map((tip, index) => (
                                                 <li key={index} className="text-sm text-orange-800">• {tip}</li>

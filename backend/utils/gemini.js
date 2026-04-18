@@ -139,7 +139,7 @@ Make sure the recipe is creative, delicious, and highlights the provided ingredi
 
   const prompt = `Create a detailed recipe with the following requirements:
 
-⚠️ CRITICAL LANGUAGE REQUIREMENT ⚠️
+CRITICAL LANGUAGE REQUIREMENT:
 ALL OUTPUT MUST BE 100% IN ENGLISH LANGUAGE ONLY!
 - Recipe name: ENGLISH ONLY (e.g., "American Chicken Stir-Fry" NOT "Gà Xào Mỹ")
 - Ingredients: ENGLISH ONLY
@@ -182,7 +182,7 @@ Please provide a complete recipe in the following JSON format (return valid JSON
 
 ${rulesBlock}
 
-⚠️ FINAL REMINDER: OUTPUT MUST BE 100% ENGLISH - NO Vietnamese, Chinese, or other languages!`;
+FINAL REMINDER: OUTPUT MUST BE 100% ENGLISH - NO Vietnamese, Chinese, or other languages!`;
 
   if (!process.env.GEMINI_API_KEY) {
     return createFallbackRecipe({ ingredients, cuisineType: normalizedCuisine, servings, cookingTime, dietaryRestrictions });

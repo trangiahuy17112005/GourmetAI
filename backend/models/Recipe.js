@@ -2,7 +2,7 @@ import db from '../config/db.js';
 
 class Recipe {
   /**
-   * Tạo công thức nấu ăn mới
+  * Create a new recipe
    */
   static async create(userId, recipeData) {
     const {
@@ -26,7 +26,7 @@ class Recipe {
     try {
       await client.query('BEGIN');
 
-      // Tạo công thức
+      // Create recipe row
       const recipeResult = await client.query(
         `INSERT INTO recipes
          (user_id, name, description, cuisine_type, difficulty, prep_time, cook_time, servings, instructions, dietary_tags, user_notes, image_url)
@@ -38,7 +38,7 @@ class Recipe {
 
       const recipe = recipeResult.rows[0];
 
-      // Thêm nguyên liệu
+      // Insert ingredients
       if (ingredients && ingredients.length > 0) {
         for (const ingredient of ingredients) {
           await client.query(
@@ -49,7 +49,7 @@ class Recipe {
         }
       }
 
-      // Thêm thông tin dinh dưỡng
+      // Insert nutrition info
       if (nutrition) {
         await client.query(
           `INSERT INTO recipe_nutrition (recipe_id, calories, protein, carbs, fats, fiber)
@@ -60,7 +60,7 @@ class Recipe {
 
       await client.query('COMMIT');
 
-      // Trả về recipe đầy đủ
+      // Return full recipe payload
       return await this.findById(recipe.id, userId);
     } catch (error) {
       await client.query('ROLLBACK');
@@ -71,7 +71,7 @@ class Recipe {
   }
 
   /**
-   * Lấy công thức nấu ăn theo ID với nguyên liệu và dinh dưỡng
+    * Get recipe by ID with ingredients and nutrition
    */
   static async findById(id, userId) {
     const recipeResult = await db.query(
@@ -85,13 +85,13 @@ class Recipe {
 
     const recipe = recipeResult.rows[0];
 
-    // Lấy nguyên liệu
+    // Load ingredients
     const ingredientsResult = await db.query(
       'SELECT ingredient_name as name, quantity, unit FROM recipe_ingredients WHERE recipe_id = $1',
       [id]
     );
 
-    // Lấy thông tin dinh dưỡng
+    // Load nutrition info
     const nutritionResult = await db.query(
       'SELECT calories, protein, carbs, fats, fiber FROM recipe_nutrition WHERE recipe_id = $1',
       [id]
@@ -105,7 +105,7 @@ class Recipe {
   }
 
   /**
-   * Lấy tất cả công thức nấu ăn của người dùng với bộ lọc (includes shared demo data)
+    * Get all user recipes with filters (includes shared demo data)
    */
   static async findByUserId(userId, filters = {}) {
     // Get demo user ID for shared data
@@ -152,12 +152,12 @@ class Recipe {
       params.push(filters.max_cook_time);
     }
 
-    // Sắp xếp
+    // Sorting
     const sortBy = filters.sort_by || 'created_at';
     const sortOrder = filters.sort_order === 'asc' ? 'ASC' : 'DESC';
     query += ` ORDER BY r.${sortBy} ${sortOrder}`;
 
-    // Phân trang
+    // Pagination
     const limit = filters.limit || 10;
     const offset = filters.offset || 0;
     paramCount++;
@@ -183,7 +183,7 @@ class Recipe {
   }
 
   /**
-   * Lấy công thức nấu ăn gần đây
+    * Get recent recipes
    */
   static async getRecent(userId, limit = 5) {
     const result = await db.query(
@@ -200,7 +200,7 @@ class Recipe {
   }
 
   /**
-   * Cập nhật công thức nấu ăn
+    * Update recipe
    */
   static async update(id, userId, updates) {
     const {
@@ -240,7 +240,7 @@ class Recipe {
   }
 
   /**
-   * Xóa công thức nấu ăn
+    * Delete recipe
    */
   static async delete(id, userId) {
     const result = await db.query(
@@ -252,7 +252,7 @@ class Recipe {
   }
 
   /**
-   * Lấy thống kê công thức nấu ăn
+    * Get recipe statistics
    */
   static async getStats(userId) {
     const result = await db.query(
@@ -269,7 +269,7 @@ class Recipe {
   }
 
   /**
-   * Đánh dấu công thức nấu ăn là yêu thích
+    * Toggle favorite recipe
    */
   static async toggleFavorite(id, userId) {
     const result = await db.query(
