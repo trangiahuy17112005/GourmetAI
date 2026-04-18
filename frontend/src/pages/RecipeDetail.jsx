@@ -65,7 +65,9 @@ const RecipeDetail = () => {
     };
 
     const adjustQuantity = (originalQty, originalServings) => {
-        return ((originalQty * servings) / originalServings).toFixed(2);
+        if (!originalQty) return null;
+        const result = (originalQty * servings) / originalServings;
+        return parseFloat(result.toFixed(2));
     };
 
     if (loading) {
@@ -217,7 +219,7 @@ const RecipeDetail = () => {
                                                 className="mt-1 w-4 h-4 text-emerald-500 border-gray-300 rounded focus:ring-emerald-500"
                                             />
                                             <span className={`flex-1 ${isChecked ? 'line-through text-gray-400' : 'text-gray-700'}`}>
-                                                <span className="font-medium">{adjustedQty}</span> {ingredient.unit} {ingredient.name}
+                                                {adjustedQty ? <><span className="font-medium">{adjustedQty}</span>{' '}</> : null}{ingredient.unit} {ingredient.name}
                                             </span>
                                         </label>
                                     );

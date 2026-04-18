@@ -20,106 +20,106 @@ function App() {
   return (
     <AuthProvider>
       <Router>
-      <Routes>
-        {/* Main Routes */}
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
+        <Routes>
+          {/* Main Routes */}
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Auth Routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route
-          path="/setting"
-          element={
-            <ProtectedRoute>
-              <Setting />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/recipes"
-          element={
-            <ProtectedRoute>
-              <MyRecipes />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/recipes/:id"
-          element={
-            <ProtectedRoute>
-              <RecipeDetail />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/meal-plan"
-          element={
-            <ProtectedRoute>
-              <MealPlan />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/pantry"
-          element={
-            <ProtectedRoute>
-              <Pantry />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/shopping-list"
-          element={
-            <ProtectedRoute>
-              <ShoppingList />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/generate"
-          element={
-            <ProtectedRoute>
-              <RecipeGenerator />
-            </ProtectedRoute>
-          }
-        />
-        {/* Default redirect - must be last */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Auth Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route
+            path="/setting"
+            element={
+              <ProtectedRoute>
+                <Setting />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recipes"
+            element={
+              <ProtectedRoute>
+                <MyRecipes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recipes/:id"
+            element={
+              <ProtectedRoute>
+                <RecipeDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/meal-plan"
+            element={
+              <ProtectedRoute>
+                <MealPlan />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pantry"
+            element={
+              <ProtectedRoute>
+                <Pantry />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/shopping-list"
+            element={
+              <ProtectedRoute>
+                <ShoppingList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/generate"
+            element={
+              <ProtectedRoute>
+                <RecipeGenerator />
+              </ProtectedRoute>
+            }
+          />
+          {/* Default redirect - must be last */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
 
-      {/* Toast Notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: '#fff',
-            color: '#111827',
-            border: '1px solid #e5e7eb',
-            borderRadius: '0.5rem',
-          },
-          success: {
-            iconTheme: {
-              primary: '#10b981',
-              secondary: '#fff',
+        {/* Toast Notifications */}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3000,
+            style: {
+              background: '#fff',
+              color: '#111827',
+              border: '1px solid #e5e7eb',
+              borderRadius: '0.5rem',
             },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
+            success: {
+              iconTheme: {
+                primary: '#10b981',
+                secondary: '#fff',
+              },
             },
-          },
-        }}
-      />
-    </Router>
+            error: {
+              iconTheme: {
+                primary: '#ef4444',
+                secondary: '#fff',
+              },
+            },
+          }}
+        />
+      </Router>
     </AuthProvider>
   );
 }

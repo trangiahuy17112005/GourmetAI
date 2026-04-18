@@ -352,7 +352,7 @@ const handleSaveRecipe = async () => {
                                         {generatedRecipe.ingredients?.map((ing, index) => (
                                             <li key={index} className="flex items-center gap-2 text-gray-700">
                                                 <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                                                {ing.quantity} {ing.unit} {ing.name}
+                                                {ing.quantity > 0 ? `${ing.quantity} ` : ''}{ing.unit} {ing.name}
                                             </li>
                                         ))}
                                     </ul>

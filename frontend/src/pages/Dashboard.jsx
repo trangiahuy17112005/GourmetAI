@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { ChefHat, Calendar, Clock, Sparkles, PackageOpen, Utensils, CalendarCheck } from 'lucide-react';
-import { dummyMealPlans, dummyPantryItems, dummyRecipes, getRecentRecipes, getUpcomingMeals } from '../data/dummyData';
 import api from '../services/api';
 
 
 const Dashboard = () => {
     const [stats, setStats] = useState({
-        totalRecipes: dummyRecipes.length,
-        pantryItems: dummyPantryItems.length,
-        mealsThisWeek: dummyMealPlans.length
+        totalRecipes: 0,
+        pantryItems: 0,
+        mealsThisWeek: 0
     });
     const [recentRecipes, setRecentRecipes] = useState([]);
     const [upcomingMeals, setUpcomingMeals] = useState([]);

@@ -28,9 +28,22 @@ const extractJsonText = (text = '') => {
   return normalized;
 };
 
+// Strip markdown bold (**text**) and italic (*text*) from strings
+const stripMarkdown = (value) => {
+  if (typeof value === 'string') {
+    return value.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1');
+  }
+  if (Array.isArray(value)) return value.map(stripMarkdown);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, stripMarkdown(v)]));
+  }
+  return value;
+};
+
 const parseRecipeJson = (text) => {
   const jsonText = extractJsonText(text);
-  return JSON.parse(jsonText);
+  const parsed = JSON.parse(jsonText);
+  return stripMarkdown(parsed);
 };
 
 export const generateRecipe = async ({ ingredients, usePantryIngredients = false, dietaryRestrictions = [], cuisineType = 'any', servings = 4, cookingTime = 'medium', variationHint = null }) => {
