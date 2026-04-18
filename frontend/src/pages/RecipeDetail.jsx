@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Clock, Users, ChefHat, ArrowLeft, Trash2, Calendar } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import toast from 'react-hot-toast';
-import { getRecipeById } from '../data/dummyData';
+import api from '../services/api';
 
 const RecipeDetail = () => {
     const { id } = useParams();
@@ -11,10 +11,25 @@ const RecipeDetail = () => {
     const [recipe, setRecipe] = useState(null);
     const [servings, setServings] = useState(4);
     const [checkedIngredients, setCheckedIngredients] = useState(new Set());
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        loadRecipe();
+        fetchRecipe();
     }, [id]);
+
+    const fetchRecipe = async () => {
+    try {
+        const response = await api.get(`/recipes/${id}`);
+        const recipeData = response.data.data.recipe;
+        setRecipe(recipeData);
+        setServings(recipeData.servings || 4);
+    } catch (error) {
+        toast.error('Failed to load recipe');
+        navigate('/recipes');
+    } finally {
+        setLoading(false);
+    }
+};
 
     const loadRecipe = () => {
         const recipeData = getRecipeById(parseInt(id));
@@ -27,13 +42,17 @@ const RecipeDetail = () => {
         }
     };
 
-    const handleDelete = () => {
-        if (!confirm('Are you sure you want to delete this recipe?')) return;
+    const handleDelete = async () => {
+    if (!confirm('Are you sure you want to delete this recipe?')) return;
 
-        // UI-only delete
+    try {
+        await api.delete(`/recipes/${id}`);
         toast.success('Recipe deleted');
         navigate('/recipes');
-    };
+    } catch (error) {
+        toast.error('Failed to delete recipe');
+    }
+};
 
     const toggleIngredient = (index) => {
         const newChecked = new Set(checkedIngredients);
@@ -46,8 +65,21 @@ const RecipeDetail = () => {
     };
 
     const adjustQuantity = (originalQty, originalServings) => {
-        return ((originalQty * servings) / originalServings).toFixed(2);
+        if (!originalQty) return null;
+        const result = (originalQty * servings) / originalServings;
+        return parseFloat(result.toFixed(2));
     };
+
+    if (loading) {
+    return (
+        <div className="min-h-screen bg-gray-50">
+            <Navbar />
+            <div className="flex items-center justify-center h-96">
+                <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+        </div>
+    );
+}
 
     if (!recipe) {
         return null;
@@ -187,7 +219,7 @@ const RecipeDetail = () => {
                                                 className="mt-1 w-4 h-4 text-emerald-500 border-gray-300 rounded focus:ring-emerald-500"
                                             />
                                             <span className={`flex-1 ${isChecked ? 'line-through text-gray-400' : 'text-gray-700'}`}>
-                                                <span className="font-medium">{adjustedQty}</span> {ingredient.unit} {ingredient.name}
+                                                {adjustedQty ? <><span className="font-medium">{adjustedQty}</span>{' '}</> : null}{ingredient.unit} {ingredient.name}
                                             </span>
                                         </label>
                                     );

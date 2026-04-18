@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { dummyUser, dummyPreferences } from '../data/dummyData';
+import api from '../services/api';
 
 const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Keto', 'Paleo'];
 const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American'];
@@ -13,6 +13,7 @@ const Settings = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const [saving, setSaving] = useState(false);
+    const [loading, setLoading] = useState(true);
 
     // Profile state
     const [profile, setProfile] = useState({
@@ -37,37 +38,68 @@ const Settings = () => {
     });
 
     useEffect(() => {
-        loadUserData();
-    }, []);
+        fetchUserData();
+    }, [user]);
 
-    const loadUserData = () => {
-        setProfile({
-            name: dummyUser.name,
-            email: dummyUser.email
-        });
+    const fetchUserData = async () => {
+        setLoading(true);
+        try {
+            const response = await api.get('/users/profile');
+            const { user: userData, preferences: userPrefs } = response.data.data;
 
-        setPreferences({
-            dietary_restrictions: dummyPreferences.dietary_restrictions || [],
-            allergies: dummyPreferences.allergies || [],
-            preferred_cuisines: dummyPreferences.preferred_cuisines || [],
-            default_servings: dummyPreferences.default_servings || 4,
-            measurement_unit: dummyPreferences.measurement_unit || 'metric'
-        });
+            setProfile({
+                name: userData.name || '',
+                email: userData.email || ''
+            });
+
+            if (userPrefs) {
+                setPreferences({
+                    dietary_restrictions: userPrefs.dietary_restrictions || [],
+                    allergies: userPrefs.allergies || [],
+                    preferred_cuisines: userPrefs.preferred_cuisines || [],
+                    default_servings: userPrefs.default_servings || 4,
+                    measurement_unit: userPrefs.measurement_unit || 'metric'
+                });
+            }
+        } catch (error) {
+            // Fallback to auth context user
+            setProfile({
+                name: user?.name || '',
+                email: user?.email || ''
+            });
+            toast.error('Failed to load user data');
+        } finally {
+            setLoading(false);
+        }
     };
 
-    const handleProfileUpdate = (e) => {
+    const handleProfileUpdate = async (e) => {
         e.preventDefault();
-        // UI-only update
-        toast.success('Profile updated successfully');
+        setSaving(true);
+        try {
+            await api.put('/users/profile', { name: profile.name });
+            toast.success('Profile updated successfully');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to update profile');
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const handlePreferencesUpdate = (e) => {
+    const handlePreferencesUpdate = async (e) => {
         e.preventDefault();
-        // UI-only update
-        toast.success('Preferences updated successfully');
+        setSaving(true);
+        try {
+            await api.put('/users/preferences', preferences);
+            toast.success('Preferences updated successfully');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to update preferences');
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const handlePasswordChange = (e) => {
+    const handlePasswordChange = async (e) => {
         e.preventDefault();
 
         if (passwordData.newPassword !== passwordData.confirmPassword) {
@@ -80,12 +112,22 @@ const Settings = () => {
             return;
         }
 
-        // UI-only password change
-        toast.success('Password changed successfully');
-        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        setSaving(true);
+        try {
+            await api.put('/users/change-password', {
+                currentPassword: passwordData.currentPassword,
+                newPassword: passwordData.newPassword
+            });
+            toast.success('Password changed successfully');
+            setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Failed to change password');
+        } finally {
+            setSaving(false);
+        }
     };
 
-    const handleDeleteAccount = () => {
+    const handleDeleteAccount = async () => {
         if (!confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
             return;
         }
@@ -96,10 +138,14 @@ const Settings = () => {
             return;
         }
 
-        // UI-only delete
-        toast.success('Account deleted successfully');
-        logout();
-        navigate('/login');
+        try {
+            await api.delete('/users/account');
+            toast.success('Account deleted successfully');
+            logout();
+            navigate('/login');
+        } catch (error) {
+            toast.error('Failed to delete account');
+        }
     };
 
     const toggleDietary = (option) => {
@@ -119,6 +165,17 @@ const Settings = () => {
                 : [...prev.preferred_cuisines, cuisine]
         }));
     };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50">
+                <Navbar />
+                <div className="flex items-center justify-center h-96">
+                    <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -147,7 +204,7 @@ const Settings = () => {
                                 <input
                                     type="text"
                                     value={profile.name}
-                                    // onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                                    onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                                     required
                                 />
@@ -159,10 +216,9 @@ const Settings = () => {
                                     type="email"
                                     value={profile.email}
                                     disabled
-                                    onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                                    required
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed outline-none"
                                 />
+                                <p className="text-xs text-gray-400 mt-1">Email cannot be changed</p>
                             </div>
 
                             <button
@@ -175,7 +231,6 @@ const Settings = () => {
                             </button>
                         </form>
                     </div>
-
 
                     {/* Change Password Section */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -324,7 +379,7 @@ const Settings = () => {
                                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                             }`}
                                     >
-                                        KG
+                                        KG (Metric)
                                     </button>
                                     <button
                                         type="button"
@@ -334,7 +389,7 @@ const Settings = () => {
                                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                             }`}
                                     >
-                                        LB
+                                        LB (Imperial)
                                     </button>
                                 </div>
                             </div>
@@ -349,7 +404,6 @@ const Settings = () => {
                             </button>
                         </form>
                     </div>
-
 
                     {/* Danger Zone */}
                     <div className="bg-white rounded-xl border border-red-200 p-6">

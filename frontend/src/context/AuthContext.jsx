@@ -1,31 +1,69 @@
-import { createContext, useContext, useState } from 'react';
-import { dummyUser } from '../data/dummyData';
+import { createContext, useContext, useEffect, useState } from 'react';
+import api from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-    // Initialize with dummy user for boilerplate
-    const [user, setUser] = useState(dummyUser);
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-    const login = async () => {
-        // UI-only login (no API call needed in boilerplate)
-        setUser(dummyUser);
-        return { success: true };
+
+    useEffect(() => {
+        // Check if user is logged in
+        const token = localStorage.getItem('token');
+        const savedUser = localStorage.getItem('user');
+
+        if (token && savedUser) {
+            setUser(JSON.parse(savedUser));
+        }
+        setLoading(false);
+    }, []);
+
+    const login = async (email, password) => {
+        try {
+            const response = await api.post('/auth/login', { email, password });
+            const { user, token } = response.data.data;
+
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(user));
+            setUser(user);
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'Login failed'
+            };
+        }
     };
 
-    const register = async (name) => {
-        // UI-only register (no API call needed in boilerplate)
-        setUser({ ...dummyUser, name });
-        return { success: true };
+    const register = async (name, email, password) => {
+        try {
+            const response = await api.post('/auth/signup', { name, email, password });
+            const { user, token } = response.data.data;
+
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(user));
+            setUser(user);
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'Registration failed'
+            };
+        }
     };
 
     const logout = () => {
-        // Just clear user (no API call)
-        setUser(null);
+        localStorage.removeItem('token');
+localStorage.removeItem('user');
+setUser(null);
     };
 
     const value = {
         user,
+        loading,
         login,
         register,
         logout,

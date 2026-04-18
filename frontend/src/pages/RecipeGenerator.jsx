@@ -1,8 +1,8 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ChefHat, Sparkles, Plus, X, Clock, Users } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import toast from 'react-hot-toast';
-import { dummyPreferences, dummyGeneratedRecipe } from '../data/dummyData';
+import api from '../services/api';
 
 const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American'];
 const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Keto', 'Paleo'];
@@ -27,16 +27,35 @@ const RecipeGenerator = () => {
 
     // Load user preferences on component mount
     useEffect(() => {
-        // Load dummy preferences
-        if (dummyPreferences.dietary_restrictions && dummyPreferences.dietary_restrictions.length > 0) {
-            setDietaryRestrictions(dummyPreferences.dietary_restrictions);
-        }
-        if (dummyPreferences.preferred_cuisines && dummyPreferences.preferred_cuisines.length > 0) {
-            setCuisineType(dummyPreferences.preferred_cuisines[0]);
-        }
-        if (dummyPreferences.default_servings) {
-            setServings(dummyPreferences.default_servings);
-        }
+        const fetchUserPreferences = async () => {
+            try {
+                const response = await api.get('/users/profile');
+                const preferences = response.data.data.preferences;
+
+                if (preferences) {
+                    // Auto-fill dietary restrictions
+                    if (preferences.dietary_restrictions && preferences.dietary_restrictions.length > 0) {
+                        setDietaryRestrictions(preferences.dietary_restrictions);
+                    }
+
+                    // Auto-fill preferred cuisine (use first one if multiple)
+                    if (preferences.preferred_cuisines && preferences.preferred_cuisines.length > 0) {
+                        setCuisineType(preferences.preferred_cuisines[0]);
+                    }
+
+                    // Auto-fill default servings
+                    if (preferences.default_servings) {
+                        setServings(preferences.default_servings);
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load user preferences:', error);
+            } finally {
+                setPreferencesLoaded(true);
+            }
+        };
+
+        fetchUserPreferences();
     }, []);
 
     const addIngredient = () => {
@@ -58,29 +77,69 @@ const RecipeGenerator = () => {
         }
     };
 
-    const handleGenerate = () => {
-        if (!usePantry && ingredients.length === 0) {
-            toast.error('Please add at least one ingredient or use pantry items');
-            return;
-        }
+    const handleGenerate = async () => {
+    // Auto-add any text still in the input field
+    let currentIngredients = [...ingredients];
+    if (inputValue.trim() && !currentIngredients.includes(inputValue.trim())) {
+        currentIngredients = [...currentIngredients, inputValue.trim()];
+        setIngredients(currentIngredients);
+        setInputValue('');
+    }
 
-        setGenerating(true);
-        setGeneratedRecipe(null);
+    if (!usePantry && currentIngredients.length === 0) {
+        toast.error('Please add at least one ingredient or use pantry items');
+        return;
+    }
 
-        // Simulate API delay
-        setTimeout(() => {
-            setGeneratedRecipe(dummyGeneratedRecipe);
-            toast.success('Recipe generated successfully!');
-            setGenerating(false);
-        }, 1500);
-    };
+    setGenerating(true);
+    setGeneratedRecipe(null);
 
-    const handleSaveRecipe = () => {
-        if (!generatedRecipe) return;
+    try {
+        const response = await api.post('/recipes/generate', {
+            ingredients: currentIngredients,
+            usePantryIngredients: usePantry,
+            dietaryRestrictions,
+            cuisineType: cuisineType === 'Any' ? 'any' : cuisineType,
+            servings,
+            cookingTime,
+            variationHint: Date.now()
+        });
 
-        // UI-only save (no API call)
+        setGeneratedRecipe(response.data.data.recipe);
+        toast.success('Recipe generated successfully!');
+    } catch (error) {
+        toast.error(error.response?.data?.message || 'Failed to generate recipe');
+    } finally {
+        setGenerating(false);
+    }
+};
+
+const handleSaveRecipe = async () => {
+    if (!generatedRecipe) return;
+
+    setSaving(true);
+    try {
+        await api.post('/recipes', {
+            name: generatedRecipe.name,
+            description: generatedRecipe.description,
+            cuisine_type: generatedRecipe.cuisineType,
+            difficulty: generatedRecipe.difficulty,
+            prep_time: generatedRecipe.prepTime,
+            cook_time: generatedRecipe.cookTime,
+            servings: generatedRecipe.servings,
+            instructions: generatedRecipe.instructions,
+            dietary_tags: generatedRecipe.dietaryTags || [],
+            ingredients: generatedRecipe.ingredients,
+            nutrition: generatedRecipe.nutrition
+        });
+
         toast.success('Recipe saved to your collection!');
-    };
+    } catch (error) {
+        toast.error('Failed to save recipe');
+    } finally {
+        setSaving(false);
+    }
+};
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -293,7 +352,7 @@ const RecipeGenerator = () => {
                                         {generatedRecipe.ingredients?.map((ing, index) => (
                                             <li key={index} className="flex items-center gap-2 text-gray-700">
                                                 <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
-                                                {ing.quantity} {ing.unit} {ing.name}
+                                                {ing.quantity > 0 ? `${ing.quantity} ` : ''}{ing.unit} {ing.name}
                                             </li>
                                         ))}
                                     </ul>
