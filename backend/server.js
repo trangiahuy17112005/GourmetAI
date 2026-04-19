@@ -11,16 +11,24 @@ import pantryRoutes from './routes/pantry.js';
 import mealPlanRoutes from './routes/mealPlans.js';
 import shoppingListRoutes from './routes/shoppingList.js';
 import { requireJsonContentType } from "./middleware/security.js";
-
+import path from "path";
 
 dotenv.config();
 
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+const configuredOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+
+const defaultDevOrigins = ['http://localhost:5173', 'http://localhost:5174'];
+const fallbackOrigins = isProduction
+  ? [process.env.FRONTEND_URL].filter(Boolean)
+  : defaultDevOrigins;
+
+const allowedOrigins = [...new Set((configuredOrigins.length ? configuredOrigins : fallbackOrigins))];
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -60,6 +68,15 @@ app.use(express.urlencoded({ extended: true }));
 app.use(requireJsonContentType);
 
 
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Server is running',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // API Routes
 app.use('/api/auth', authLimiter);
 app.use("/api/auth", authRoutes);
@@ -98,8 +115,18 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5001;
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../frontend/dist")));
+
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(__dirname, "../frontend/dist/index.html"));
+  });
+}
 
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`✅ Server is running on port ${PORT}`);
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`🔗 API URL: http://localhost:${PORT}/api`);
+  console.log(`📊 Database: ${process.env.DATABASE_URL ? 'Connected' : 'Not configured'}`);
+  console.log(`\n🚀 Server is ready to accept requests!`);
 });

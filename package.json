@@ -1,29 +1,26 @@
 {
-  "name": "gourmetai",
+  "name": "recipe-generator",
   "version": "1.0.0",
-  "description": "AI-Powered Recipe Generator with Smart Pantry Management",
-  "private": true,
-  "scripts": {
-    "install:all": "cd backend && npm install && cd ../frontend && npm install",
-    "dev:backend": "cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "test:backend": "cd backend && npm test",
-    "build:frontend": "cd frontend && npm run build",
-    "migrate": "cd backend && npm run migrate",
-    "seed": "cd backend && npm run seed"
+  "description": "An intelligent recipe generation platform that helps you create delicious meals using AI, manage your pantry, plan meals, and generate shopping lists.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
   },
-  "keywords": [
-    "recipe",
-    "ai",
-    "gemini",
-    "pantry",
-    "meal-planning",
-    "cooking"
-  ],
-  "author": "GourmetAI Team",
-  "license": "MIT",
-  "devDependencies": {
-    "concurrently": "^8.2.2"
-  }
+  "scripts": {
+    "build": "npm install --prefix backend && npm install --prefix frontend && npm run build --prefix frontend",
+    "start": "node backend/server.js",
+    "dev": "npm --prefix backend run dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HUYTG17/Recipe-Generator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/HUYTG17/Recipe-Generator/issues"
+  },
+  "homepage": "https://github.com/HUYTG17/Recipe-Generator#readme"
 }
