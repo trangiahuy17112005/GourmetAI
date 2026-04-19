@@ -39,6 +39,7 @@ async function runMigration() {
     console.log(" - recipe_nutrition");
     console.log(" - meal_plans");
     console.log(" - shopping_list_items");
+    console.log(" - user_refresh_tokens");
   } catch (error) {
     console.error("Migration failed:", error.message);
     process.exit(1);

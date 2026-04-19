@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Clock, Users, ChefHat, ArrowLeft, Trash2, Calendar } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 
@@ -12,6 +13,8 @@ const RecipeDetail = () => {
     const [servings, setServings] = useState(4);
     const [checkedIngredients, setCheckedIngredients] = useState(new Set());
     const [loading, setLoading] = useState(true);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+    const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
     useEffect(() => {
         fetchRecipe();
@@ -43,16 +46,21 @@ const RecipeDetail = () => {
     };
 
     const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this recipe?')) return;
+        setConfirmDialogOpen(true);
+    };
 
-    try {
-        await api.delete(`/recipes/${id}`);
-        toast.success('Recipe deleted');
-        navigate('/recipes');
-    } catch (error) {
-        toast.error('Failed to delete recipe');
-    }
-};
+    const confirmDeleteRecipe = async () => {
+        setDeleteLoading(true);
+        try {
+            await api.delete(`/recipes/${id}`);
+            toast.success('Recipe deleted');
+            navigate('/recipes');
+        } catch (error) {
+            toast.error('Failed to delete recipe');
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
 
     const toggleIngredient = (index) => {
         const newChecked = new Set(checkedIngredients);
@@ -73,9 +81,9 @@ const RecipeDetail = () => {
     if (loading) {
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
             <div className="flex items-center justify-center h-96">
-                <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
             </div>
         </div>
     );
@@ -90,7 +98,7 @@ const RecipeDetail = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Back Button */}
@@ -113,7 +121,7 @@ const RecipeDetail = () => {
                         </div>
                         <button
                             onClick={handleDelete}
-                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                         >
                             <Trash2 className="w-5 h-5" />
                         </button>
@@ -122,7 +130,7 @@ const RecipeDetail = () => {
                     {/* Tags */}
                     <div className="flex flex-wrap gap-2 mb-6">
                         {recipe.cuisine_type && (
-                            <span className="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium">
+                            <span className="px-3 py-1.5 bg-orange-100 text-orange-700 rounded-full text-sm font-medium">
                                 {recipe.cuisine_type}
                             </span>
                         )}
@@ -193,7 +201,7 @@ const RecipeDetail = () => {
                                     {servings !== originalServings && (
                                         <button
                                             onClick={() => setServings(originalServings)}
-                                            className="text-sm text-emerald-600 hover:text-emerald-700 font-medium"
+                                            className="text-sm text-orange-600 hover:text-orange-700 font-medium"
                                         >
                                             Reset
                                         </button>
@@ -216,7 +224,7 @@ const RecipeDetail = () => {
                                                 type="checkbox"
                                                 checked={isChecked}
                                                 onChange={() => toggleIngredient(index)}
-                                                className="mt-1 w-4 h-4 text-emerald-500 border-gray-300 rounded focus:ring-emerald-500"
+                                                className="mt-1 w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
                                             />
                                             <span className={`flex-1 ${isChecked ? 'line-through text-gray-400' : 'text-gray-700'}`}>
                                                 {adjustedQty ? <><span className="font-medium">{adjustedQty}</span>{' '}</> : null}{ingredient.unit} {ingredient.name}
@@ -235,7 +243,7 @@ const RecipeDetail = () => {
                             <ol className="space-y-4">
                                 {recipe.instructions && recipe.instructions.map((step, index) => (
                                     <li key={index} className="flex gap-4">
-                                        <span className="shrink-0 w-8 h-8 bg-emerald-500 text-white rounded-full flex items-center justify-center text-sm font-semibold">
+                                        <span className="shrink-0 w-8 h-8 bg-orange-500 text-white rounded-full flex items-center justify-center text-sm font-semibold">
                                             {index + 1}
                                         </span>
                                         <p className="text-gray-700 pt-1 flex-1">{step}</p>
@@ -260,14 +268,29 @@ const RecipeDetail = () => {
 
                         {/* User Notes */}
                         {recipe.user_notes && (
-                            <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-6">
-                                <h3 className="font-semibold text-emerald-900 mb-2">📝 Notes</h3>
-                                <p className="text-emerald-800">{recipe.user_notes}</p>
+                            <div className="bg-orange-50 rounded-xl border border-orange-200 p-6">
+                                <h3 className="font-semibold text-orange-900 mb-2">Notes</h3>
+                                <p className="text-orange-800">{recipe.user_notes}</p>
                             </div>
                         )}
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                isOpen={confirmDialogOpen}
+                title="localhost:5173 cho biết"
+                message="Are you sure you want to delete this recipe?"
+                confirmText="OK"
+                cancelText="Cancel"
+                variant="delete"
+                loading={deleteLoading}
+                onConfirm={async () => {
+                    setConfirmDialogOpen(false);
+                    await confirmDeleteRecipe();
+                }}
+                onClose={() => setConfirmDialogOpen(false)}
+            />
         </div>
     );
 };

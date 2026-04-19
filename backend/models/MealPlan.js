@@ -2,7 +2,7 @@ import db from '../config/db.js';
 
 class MealPlan {
   /**
-   * Thêm recipe vào meal plan
+  * Add a recipe to the meal plan
    */
   static async create(userId, mealData) {
     const { recipe_id, planned_date, meal_date, meal_type } = mealData;
@@ -21,7 +21,7 @@ class MealPlan {
   }
 
   /**
-   * Lấy meal plan theo khoảng thời gian
+    * Get meal plan entries within a date range
    */
   static async findByDateRange(userId, startDate, endDate) {
     const result = await db.query(
@@ -46,7 +46,7 @@ class MealPlan {
   }
 
   /**
-   * Lấy meal plan của tuần
+    * Get weekly meal plan
    */
   static async getWeeklyPlan(userId, weekStartDate) {
     const endDate = new Date(weekStartDate);
@@ -56,13 +56,16 @@ class MealPlan {
   }
 
   /**
-   * Lấy các bữa ăn sắp tới (7 ngày tiếp theo)
+    * Get upcoming meals (next 7 days)
    */
   static async getUpcoming(userId, limit = 5) {
     const result = await db.query(
-      `SELECT mp.*, r.name as recipe_name, r.image_url
+      `SELECT mp.*, r.name as recipe_name, r.image_url,
+              r.prep_time, r.cook_time, r.cuisine_type, r.difficulty, r.dietary_tags,
+              rn.calories
        FROM meal_plans mp
        JOIN recipes r ON mp.recipe_id = r.id
+       LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id
        WHERE mp.user_id = $1
        AND mp.meal_date >= CURRENT_DATE
        ORDER BY mp.meal_date ASC,
@@ -79,7 +82,7 @@ class MealPlan {
   }
 
   /**
-   * Xóa meal plan entry
+    * Delete a meal plan entry
    */
   static async delete(id, userId) {
     const result = await db.query(
@@ -91,7 +94,7 @@ class MealPlan {
   }
 
   /**
-   * Lấy thống kê meal plan
+    * Get meal plan statistics
    */
   static async getStats(userId) {
     const result = await db.query(

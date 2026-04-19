@@ -72,6 +72,43 @@ class User {
   }
 
   /**
+   * Store password reset token
+   */
+  static async storeResetToken(email, token, expiresAt) {
+    await db.query(
+      `UPDATE users 
+       SET reset_token = $1, reset_token_expires = $2 
+       WHERE email = $3`,
+      [token, expiresAt, email]
+    );
+  }
+
+  /**
+   * Find user by reset token
+   */
+  static async findByResetToken(token) {
+    const result = await db.query(
+      `SELECT * FROM users 
+       WHERE reset_token = $1 
+       AND reset_token_expires > NOW()`,
+      [token]
+    );
+    return result.rows[0];
+  }
+
+  /**
+   * Clear reset token
+   */
+  static async clearResetToken(id) {
+    await db.query(
+      `UPDATE users 
+       SET reset_token = NULL, reset_token_expires = NULL 
+       WHERE id = $1`,
+      [id]
+    );
+  }
+
+  /**
    * Verify password
    */
   static async verifyPassword(plainPassword, hashedPassword) {

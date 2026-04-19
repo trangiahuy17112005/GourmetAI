@@ -9,6 +9,65 @@ if (!process.env.GEMINI_API_KEY) {
   console.error('WARNING: GEMINI_API_KEY is not set. AI features will not work.');
 }
 
+const toTitleCase = (value = '') =>
+  String(value)
+    .trim()
+    .toLowerCase()
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+const createFallbackRecipe = ({
+  ingredients = [],
+  cuisineType = 'Any',
+  servings = 4,
+  cookingTime = 'medium',
+  dietaryRestrictions = []
+}) => {
+  const cleanIngredients = ingredients
+    .map((item) => String(item || '').trim())
+    .filter(Boolean)
+    .slice(0, 10);
+
+  const mainIngredient = cleanIngredients[0] || 'Mixed Ingredients';
+  const cuisine = toTitleCase(cuisineType === 'any' ? 'Fusion' : cuisineType);
+  const cookMap = { quick: 18, medium: 35, long: 60 };
+  const cookTimeMinutes = cookMap[cookingTime] || 35;
+  const prepTimeMinutes = Math.max(8, Math.round(cookTimeMinutes * 0.35));
+
+  return {
+    name: `${cuisine} ${toTitleCase(mainIngredient)} Bowl`,
+    description: `A practical ${cuisine.toLowerCase()}-style dish built from your available ingredients.`,
+    cuisineType: cuisine,
+    difficulty: cookingTime === 'long' ? 'hard' : 'medium',
+    prepTime: prepTimeMinutes,
+    cookTime: cookTimeMinutes,
+    servings: Number(servings) || 4,
+    ingredients: cleanIngredients.map((name) => ({ name, quantity: 1, unit: 'portion' })),
+    instructions: [
+      'Wash and prep all ingredients into bite-size pieces.',
+      'Heat a pan with a little oil, then saute aromatics until fragrant.',
+      'Add the main ingredients in stages, starting with the ones that take longest to cook.',
+      'Season to taste, then simmer briefly so flavors combine well.',
+      'Serve warm and adjust with fresh herbs or citrus if available.'
+    ],
+    dietaryTags: dietaryRestrictions,
+    nutrition: {
+      calories: 420,
+      protein: 18,
+      carbs: 42,
+      fats: 16,
+      fiber: 7
+    },
+    cookingTips: [
+      'Prep everything before heating the pan to keep cooking smooth.',
+      'Taste and adjust seasoning at the end for best balance.',
+      'Use medium heat to avoid burning while still building flavor.'
+    ]
+  };
+};
+
 const extractJsonText = (text = '') => {
   let normalized = String(text).trim();
 
@@ -47,6 +106,8 @@ const parseRecipeJson = (text) => {
 };
 
 export const generateRecipe = async ({ ingredients, usePantryIngredients = false, dietaryRestrictions = [], cuisineType = 'any', servings = 4, cookingTime = 'medium', variationHint = null }) => {
+  const normalizedCuisine = String(cuisineType || 'any').trim() || 'any';
+
   const dietaryInfo = dietaryRestrictions.length > 0
     ? `Dietary restrictions: ${dietaryRestrictions.join(', ')}`
     : 'No dietary restrictions';
@@ -78,30 +139,37 @@ Make sure the recipe is creative, delicious, and highlights the provided ingredi
 
   const prompt = `Create a detailed recipe with the following requirements:
 
+CRITICAL LANGUAGE REQUIREMENT:
+ALL OUTPUT MUST BE 100% IN ENGLISH LANGUAGE ONLY!
+- Recipe name: ENGLISH ONLY (e.g., "American Chicken Stir-Fry" NOT "Gà Xào Mỹ")
+- Ingredients: ENGLISH ONLY
+- Instructions: ENGLISH ONLY
+- All text fields: ENGLISH ONLY
+
 Available ingredients: ${ingredients.join(', ')}
 ${dietaryInfo}
-Cuisine type: ${cuisineType}
+Cuisine type: ${normalizedCuisine}
 Servings: ${servings}
 Cooking time: ${timeGuide[cookingTime] || 'any'}
 Variation token: ${variationHint || 'none'}
 
 Please provide a complete recipe in the following JSON format (return valid JSON only, no markdown):
 {
-  "name": "Dish name",
-  "description": "Short description of the dish",
-  "cuisineType": "\${cuisineType}",
+  "name": "Dish name in ENGLISH ONLY",
+  "description": "Short description in ENGLISH",
+  "cuisineType": "${normalizedCuisine}",
   "difficulty": "easy|medium|hard",
   "prepTime": number (in minutes),
   "cookTime": number (in minutes),
-  "servings": \${servings},
+  "servings": ${servings},
   "ingredients": [
-    {"name": "ingredient name", "quantity": number, "unit": "measurement unit"}
+    {"name": "ingredient in ENGLISH", "quantity": number, "unit": "unit in ENGLISH"}
   ],
   "instructions": [
-    "Step 1 description",
-    "Step 2 description"
+    "Step 1 in ENGLISH",
+    "Step 2 in ENGLISH"
   ],
-  "dietaryTags": ["vegetarian", "gluten-free", v.v.],
+  "dietaryTags": ["vegetarian", "gluten-free", etc.],
   "nutrition": {
     "calories": number,
     "protein": number (grams),
@@ -109,15 +177,24 @@ Please provide a complete recipe in the following JSON format (return valid JSON
     "fats": number (grams),
     "fiber": number (grams)
   },
-  "cookingTips": ["Tip 1", "Tip 2"]
+  "cookingTips": ["Tip 1 in ENGLISH", "Tip 2 in ENGLISH"]
 }
 
-${rulesBlock}`;
+${rulesBlock}
+
+FINAL REMINDER: OUTPUT MUST BE 100% ENGLISH - NO Vietnamese, Chinese, or other languages!`;
+
+  if (!process.env.GEMINI_API_KEY) {
+    return createFallbackRecipe({ ingredients, cuisineType: normalizedCuisine, servings, cookingTime, dietaryRestrictions });
+  }
 
   try {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents: prompt,
+      config: {
+        responseMimeType: 'application/json'
+      }
     });
 
     const generatedText = response.text?.trim() || '';
@@ -129,14 +206,39 @@ ${rulesBlock}`;
       const repairResponse = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: `Convert the following content into ONE valid JSON object only. Do not add markdown.\n\n${generatedText}`,
+        config: {
+          responseMimeType: 'application/json'
+        }
       });
 
       const repairedText = repairResponse.text?.trim() || '';
-      return parseRecipeJson(repairedText);
+      try {
+        return parseRecipeJson(repairedText);
+      } catch {
+        // Final fallback with a stricter regeneration pass.
+        const strictResponse = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: `Generate ONE recipe as STRICT valid JSON only.
+
+Requirements:
+- Cuisine: ${normalizedCuisine}
+- Servings: ${servings}
+- Cooking time preference: ${timeGuide[cookingTime] || 'any'}
+- Ingredients to use: ${ingredients.join(', ')}
+
+Return ONLY a JSON object with these keys:
+name, description, cuisineType, difficulty, prepTime, cookTime, servings, ingredients, instructions, dietaryTags, nutrition, cookingTips`,
+          config: {
+            responseMimeType: 'application/json'
+          }
+        });
+
+        return parseRecipeJson(strictResponse.text?.trim() || '');
+      }
     }
   } catch (error) {
     console.error('Gemini API error:', error);
-    throw new Error('Unable to generate the recipe. Please try again.');
+    return createFallbackRecipe({ ingredients, cuisineType: normalizedCuisine, servings, cookingTime, dietaryRestrictions });
   }
 };
 
@@ -202,7 +304,7 @@ Provide 3-5 useful cooking tips to make this recipe better. Return only a JSON a
     const tips = JSON.parse(generatedText);
     return tips;
   } catch (error) {
-    console.error('Lỗi Gemini API:', error);
+    console.error('Gemini API error:', error);
     return ['Cook with love and patience!'];
   }
 };

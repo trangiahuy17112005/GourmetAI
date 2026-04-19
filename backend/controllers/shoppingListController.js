@@ -170,3 +170,38 @@ export const clearAll = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * Add checked items to pantry
+ */
+export const addCheckedToPantry = async (req, res, next) => {
+  try {
+    const items = await ShoppingList.addCheckedToPantry(req.user.id);
+
+    res.json({
+      success: true,
+      message: 'Checked items added to pantry',
+      data: { items }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Load ingredients from all recipes into shopping list
+ */
+export const loadFromRecipes = async (req, res, next) => {
+  try {
+    const result = await ShoppingList.loadFromRecipes(req.user.id);
+
+    res.json({
+      success: true,
+      message: 'Ingredients loaded from recipes',
+      data: result
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

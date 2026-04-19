@@ -2,7 +2,7 @@ import db from '../config/db.js';
 
 class ShoppingList {
   /**
-   * Tạo danh sách mua sắm từ meal plan
+  * Generate shopping list from meal plan
    */
   static async generateFromMealPlan(userId, startDate, endDate) {
     const client = await db.pool.connect();
@@ -10,27 +10,28 @@ class ShoppingList {
     try {
       await client.query('BEGIN');
       
-      // Xóa các món hàng từ meal plan cũ
+      // Remove previous meal-plan-generated shopping items
       await client.query(
         'DELETE FROM shopping_list_items WHERE user_id = $1 AND from_meal_plan = true',
         [userId]
       );
       
-      // Lấy tất cả nguyên liệu từ các recipes trong meal plan
+      // Collect all ingredients from recipes in the meal plan
       const result = await client.query(
-        `SELECT ri.ingredient_name, ri.unit, SUM(ri.quantity) as total_quantity
+        `SELECT r.name AS recipe_name, ri.ingredient_name, ri.unit, SUM(ri.quantity) as total_quantity
          FROM meal_plans mp
+         JOIN recipes r ON mp.recipe_id = r.id
          JOIN recipe_ingredients ri ON mp.recipe_id = ri.recipe_id
          WHERE mp.user_id = $1
          AND mp.meal_date >= $2
          AND mp.meal_date <= $3
-         GROUP BY ri.ingredient_name, ri.unit`,
+         GROUP BY r.name, ri.ingredient_name, ri.unit`,
         [userId, startDate, endDate]
       );
       
       const ingredients = result.rows;
       
-      // Lấy pantry items để trừ đi
+      // Load pantry items for quantity deduction
       const pantryResult = await client.query(
         'SELECT name, quantity, unit FROM pantry_items WHERE user_id = $1',
         [userId]
@@ -42,7 +43,7 @@ class ShoppingList {
         pantryMap.set(key, item.quantity);
       });
       
-      // Thêm shopping list items (trừ đi số lượng trong pantry)
+      // Add shopping list items after deducting pantry quantities
       for (const ing of ingredients) {
         const key = `${ing.ingredient_name.toLowerCase()}_${ing.unit}`;
         const pantryQty = pantryMap.get(key) || 0;
@@ -53,7 +54,7 @@ class ShoppingList {
             `INSERT INTO shopping_list_items
              (user_id, ingredient_name, quantity, unit, from_meal_plan, category)
              VALUES ($1, $2, $3, $4, true, $5)`,
-            [userId, ing.ingredient_name, neededQty, ing.unit, 'Uncategorized']
+            [userId, ing.ingredient_name, neededQty, ing.unit, ing.recipe_name]
           );
         }
       }
@@ -70,7 +71,7 @@ class ShoppingList {
   }
 
   /**
-   * Thêm món hàng vào danh sách mua sắm
+    * Add an item to shopping list
    */
   static async create(userId, itemData) {
     const { ingredient_name, quantity, unit, category, from_meal_plan } = itemData;
@@ -93,7 +94,7 @@ class ShoppingList {
     const result = await db.query(
       `SELECT * FROM shopping_list_items
        WHERE user_id = $1
-       ORDER BY category, ingredient_name`,
+       ORDER BY created_at DESC, id DESC`,
       [userId]
     );
     
@@ -101,7 +102,7 @@ class ShoppingList {
   }
 
   /**
-   * Lấy danh sách mua sắm được nhóm theo category
+    * Get shopping list grouped by category
    */
   static async getGroupedByCategory(userId) {
     const result = await db.query(
@@ -112,13 +113,15 @@ class ShoppingList {
            'quantity', quantity,
            'unit', unit,
            'is_checked', is_checked,
-           'from_meal_plan', from_meal_plan
+           'from_meal_plan', from_meal_plan,
+           'created_at', created_at
          )
+         ORDER BY created_at DESC, id DESC
        ) as items
        FROM shopping_list_items
        WHERE user_id = $1
        GROUP BY category
-       ORDER BY category`,
+       ORDER BY MAX(created_at) DESC`,
       [userId]
     );
     
@@ -126,7 +129,7 @@ class ShoppingList {
   }
 
   /**
-   * Cập nhật món hàng trong danh sách mua sắm
+    * Update a shopping list item
    */
   static async update(id, userId, updates) {
     const { ingredient_name, quantity, unit, category, is_checked } = updates;
@@ -147,7 +150,7 @@ class ShoppingList {
   }
 
   /**
-   * Chuyển đổi trạng thái checked của món hàng
+    * Toggle checked status of an item
    */
   static async toggleChecked(id, userId) {
     const result = await db.query(
@@ -162,7 +165,7 @@ class ShoppingList {
   }
 
   /**
-   * Xóa món hàng khỏi danh sách mua sắm
+    * Delete an item from shopping list
    */
   static async delete(id, userId) {
     const result = await db.query(
@@ -174,7 +177,7 @@ class ShoppingList {
   }
 
   /**
-   * Xóa tất cả món hàng đã check
+    * Remove all checked items
    */
   static async clearChecked(userId) {
     const result = await db.query(
@@ -186,7 +189,7 @@ class ShoppingList {
   }
 
   /**
-   * Xóa toàn bộ danh sách mua sắm
+    * Clear entire shopping list
    */
   static async clearAll(userId) {
     const result = await db.query(
@@ -198,7 +201,7 @@ class ShoppingList {
   }
 
   /**
-   * Thêm các món hàng đã check vào pantry
+    * Add checked items to pantry
    */
   static async addCheckedToPantry(userId) {
     const client = await db.pool.connect();
@@ -206,22 +209,50 @@ class ShoppingList {
     try {
       await client.query('BEGIN');
       
-      // Lấy các món hàng đã check
+      // Load checked shopping items
       const checkedItems = await client.query(
         'SELECT * FROM shopping_list_items WHERE user_id = $1 AND is_checked = true',
         [userId]
       );
       
-      // Thêm vào pantry
+      // Insert or merge into pantry
       for (const item of checkedItems.rows) {
-        await client.query(
-          `INSERT INTO pantry_items (user_id, name, quantity, unit, category)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [userId, item.ingredient_name, item.quantity, item.unit, item.category]
+        const category = item.category || 'Other';
+        const unit = item.unit || 'pieces';
+        const quantity = item.quantity || 0;
+
+        if (quantity <= 0) {
+          continue;
+        }
+
+        // Merge into existing pantry row when possible to avoid duplicates.
+        const existing = await client.query(
+          `SELECT id, quantity FROM pantry_items
+           WHERE user_id = $1
+             AND LOWER(name) = LOWER($2)
+             AND unit = $3
+             AND category = $4
+           LIMIT 1`,
+          [userId, item.ingredient_name, unit, category]
         );
+
+        if (existing.rows[0]) {
+          await client.query(
+            `UPDATE pantry_items
+             SET quantity = quantity + $1
+             WHERE id = $2`,
+            [quantity, existing.rows[0].id]
+          );
+        } else {
+          await client.query(
+            `INSERT INTO pantry_items (user_id, name, quantity, unit, category)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [userId, item.ingredient_name, quantity, unit, category]
+          );
+        }
       }
       
-      // Xóa các món hàng đã check khỏi shopping list
+      // Remove checked items from shopping list
       await client.query(
         'DELETE FROM shopping_list_items WHERE user_id = $1 AND is_checked = true',
         [userId]
@@ -230,6 +261,160 @@ class ShoppingList {
       await client.query('COMMIT');
       
       return checkedItems.rows;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Load ingredients from all saved recipes into shopping list.
+   * Each recipe name is used as category so UI can group by dish.
+   */
+  static async loadFromRecipes(userId) {
+    const client = await db.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      const result = await client.query(
+        `SELECT r.name AS recipe_name, ri.ingredient_name, ri.unit, SUM(ri.quantity) as total_quantity
+         FROM recipes r
+         JOIN recipe_ingredients ri ON r.id = ri.recipe_id
+         WHERE r.user_id = $1
+         GROUP BY r.name, ri.ingredient_name, ri.unit
+         ORDER BY r.name, ri.ingredient_name`,
+        [userId]
+      );
+
+      let insertedCount = 0;
+      let updatedCount = 0;
+
+      for (const row of result.rows) {
+        const category = row.recipe_name || 'Other';
+        const ingredientName = row.ingredient_name;
+        const unit = row.unit || 'pieces';
+        const quantity = parseFloat(row.total_quantity || 0);
+
+        if (quantity <= 0) {
+          continue;
+        }
+
+        const existing = await client.query(
+          `SELECT id
+           FROM shopping_list_items
+           WHERE user_id = $1
+             AND LOWER(ingredient_name) = LOWER($2)
+             AND unit = $3
+             AND category = $4
+           LIMIT 1`,
+          [userId, ingredientName, unit, category]
+        );
+
+        if (existing.rows[0]) {
+          await client.query(
+            `UPDATE shopping_list_items
+             SET quantity = quantity + $1
+             WHERE id = $2`,
+            [quantity, existing.rows[0].id]
+          );
+          updatedCount++;
+        } else {
+          await client.query(
+            `INSERT INTO shopping_list_items
+             (user_id, ingredient_name, quantity, unit, category, from_meal_plan, is_checked)
+             VALUES ($1, $2, $3, $4, $5, false, false)`,
+            [userId, ingredientName, quantity, unit, category]
+          );
+          insertedCount++;
+        }
+      }
+
+      await client.query('COMMIT');
+
+      return {
+        insertedCount,
+        updatedCount,
+        total: insertedCount + updatedCount
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Load pantry items into shopping list.
+   * Existing rows with same name/unit/category will be merged by summing quantity.
+   */
+  static async loadFromPantry(userId) {
+    const client = await db.pool.connect();
+
+    try {
+      await client.query('BEGIN');
+
+      const pantryItems = await client.query(
+        `SELECT name, quantity, unit, category
+         FROM pantry_items
+         WHERE user_id = $1
+         ORDER BY name`,
+        [userId]
+      );
+
+      let insertedCount = 0;
+      let updatedCount = 0;
+
+      for (const row of pantryItems.rows) {
+        const ingredientName = row.name;
+        const unit = row.unit || 'pieces';
+        const category = row.category || 'Other';
+        const quantity = parseFloat(row.quantity || 0);
+
+        if (quantity <= 0) {
+          continue;
+        }
+
+        const existing = await client.query(
+          `SELECT id
+           FROM shopping_list_items
+           WHERE user_id = $1
+             AND LOWER(ingredient_name) = LOWER($2)
+             AND unit = $3
+             AND category = $4
+           LIMIT 1`,
+          [userId, ingredientName, unit, category]
+        );
+
+        if (existing.rows[0]) {
+          await client.query(
+            `UPDATE shopping_list_items
+             SET quantity = quantity + $1
+             WHERE id = $2`,
+            [quantity, existing.rows[0].id]
+          );
+          updatedCount++;
+        } else {
+          await client.query(
+            `INSERT INTO shopping_list_items
+             (user_id, ingredient_name, quantity, unit, category, from_meal_plan, is_checked)
+             VALUES ($1, $2, $3, $4, $5, false, false)`,
+            [userId, ingredientName, quantity, unit, category]
+          );
+          insertedCount++;
+        }
+      }
+
+      await client.query('COMMIT');
+
+      return {
+        insertedCount,
+        updatedCount,
+        total: insertedCount + updatedCount
+      };
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;

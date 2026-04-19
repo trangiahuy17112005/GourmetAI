@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { User, Lock, Trash2, Save } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 const DIETARY_OPTIONS = ['Vegetarian', 'Vegan', 'Gluten-Free', 'Dairy-Free', 'Keto', 'Paleo'];
-const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American'];
+const CUISINES = ['Any', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American', 'Vietnamese'];
 
 const Settings = () => {
     const { user, logout } = useAuth();
@@ -36,6 +37,8 @@ const Settings = () => {
         newPassword: '',
         confirmPassword: ''
     });
+    const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+    const [deleteLoading, setDeleteLoading] = useState(false);
 
     useEffect(() => {
         fetchUserData();
@@ -128,23 +131,28 @@ const Settings = () => {
     };
 
     const handleDeleteAccount = async () => {
-        if (!confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
-            return;
-        }
+        setConfirmDialogOpen(true);
+    };
+
+    const confirmDeleteAccount = async () => {
+        setDeleteLoading(true);
 
         const confirmation = prompt('Type "DELETE" to confirm account deletion:');
         if (confirmation !== 'DELETE') {
             toast.error('Account deletion cancelled');
+            setDeleteLoading(false);
             return;
         }
 
         try {
             await api.delete('/users/account');
             toast.success('Account deleted successfully');
-            logout();
+            await logout();
             navigate('/login');
         } catch (error) {
             toast.error('Failed to delete account');
+        } finally {
+            setDeleteLoading(false);
         }
     };
 
@@ -169,7 +177,7 @@ const Settings = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-gray-50">
-                <Navbar />
+                <Sidebar />
                 <div className="flex items-center justify-center h-96">
                     <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                 </div>
@@ -179,7 +187,7 @@ const Settings = () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Navbar />
+            <Sidebar />
 
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
@@ -428,6 +436,21 @@ const Settings = () => {
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                isOpen={confirmDialogOpen}
+                title="localhost:5173 cho biết"
+                message="Are you sure you want to delete your account? This action cannot be undone."
+                confirmText="OK"
+                cancelText="Cancel"
+                variant="delete"
+                loading={deleteLoading}
+                onConfirm={async () => {
+                    setConfirmDialogOpen(false);
+                    await confirmDeleteAccount();
+                }}
+                onClose={() => setConfirmDialogOpen(false)}
+            />
         </div>
     );
 };

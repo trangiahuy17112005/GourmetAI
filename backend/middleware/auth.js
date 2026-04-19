@@ -2,6 +2,8 @@ import jwt from "jsonwebtoken";
 
 const authMiddleware = async (req, res, next) => {
   try {
+    // Security note: access token is stateless JWT. CSRF risk is reduced because
+    // authenticated APIs rely on Authorization header, not cookie session.
     // Get token from header
     const token = req.header("Authorization")?.replace("Bearer ", "");
 

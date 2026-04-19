@@ -2,6 +2,69 @@ import Recipe from '../models/Recipe.js';
 import PantryItem from '../models/PantryItem.js';
 import { generateRecipe as generateRecipeAI, generatePantrySuggestions as generatePantrySuggestionsAI } from '../utils/gemini.js';
 
+const toNumberOrDefault = (value, fallback) => {
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+const normalizeRecipePayload = (payload = {}) => {
+	const rawInstructions = payload.instructions;
+	const instructions = Array.isArray(rawInstructions)
+		? rawInstructions.map(step => String(step || '').trim()).filter(Boolean)
+		: String(rawInstructions || '')
+			.split('\n')
+			.map(step => step.trim())
+			.filter(Boolean);
+
+	const rawIngredients = Array.isArray(payload.ingredients) ? payload.ingredients : [];
+	const ingredients = rawIngredients
+		.map((ingredient) => {
+			const name = String(ingredient?.name || ingredient?.ingredient_name || '').trim();
+			if (!name) return null;
+
+			const quantity = toNumberOrDefault(ingredient?.quantity, 1);
+			const unit = String(ingredient?.unit || 'pieces').trim() || 'pieces';
+
+			return {
+				name,
+				quantity: quantity > 0 ? quantity : 1,
+				unit
+			};
+		})
+		.filter(Boolean);
+
+	const difficultyRaw = String(payload.difficulty || 'medium').toLowerCase();
+	const difficulty = ['easy', 'medium', 'hard'].includes(difficultyRaw) ? difficultyRaw : 'medium';
+
+	const dietaryTagsRaw = payload.dietary_tags ?? payload.dietaryTags ?? [];
+	const dietary_tags = Array.isArray(dietaryTagsRaw) ? dietaryTagsRaw.filter(Boolean) : [];
+
+	const nutritionRaw = payload.nutrition;
+	const nutrition = nutritionRaw
+		? {
+			calories: toNumberOrDefault(nutritionRaw.calories, 0),
+			protein: toNumberOrDefault(nutritionRaw.protein, 0),
+			carbs: toNumberOrDefault(nutritionRaw.carbs, 0),
+			fats: toNumberOrDefault(nutritionRaw.fats ?? nutritionRaw.fat, 0),
+			fiber: toNumberOrDefault(nutritionRaw.fiber, 0)
+		}
+		: null;
+
+	return {
+		name: String(payload.name || payload.title || '').trim(),
+		description: String(payload.description || '').trim(),
+		cuisine_type: payload.cuisine_type ?? payload.cuisineType ?? null,
+		difficulty,
+		prep_time: Math.max(0, Math.round(toNumberOrDefault(payload.prep_time ?? payload.prepTime, 0))),
+		cook_time: Math.max(0, Math.round(toNumberOrDefault(payload.cook_time ?? payload.cookTime, 0))),
+		servings: Math.max(1, Math.round(toNumberOrDefault(payload.servings, 4))),
+		instructions,
+		dietary_tags,
+		ingredients,
+		nutrition
+	};
+};
+
 /**
  * Generate recipe using AI
  */
@@ -21,7 +84,11 @@ export const generateRecipe = async (req, res, next) => {
 
 		// Add pantry ingredients if requested
 		if (usePantryIngredients) {
-			const pantryItems = await PantryItem.findByUserId(req.user.id);
+			const pantryResult = await PantryItem.findByUserId(req.user.id, {
+				limit: 1000,
+				offset: 0
+			});
+			const pantryItems = pantryResult.items || [];
 			const pantryIngredientNames = pantryItems.map(item => item.name);
 			finalIngredients = [...new Set([...finalIngredients, ...pantryIngredientNames])];
 		}
@@ -59,7 +126,11 @@ export const generateRecipe = async (req, res, next) => {
  */
 export const getPantrySuggestions = async (req, res, next) => {
 	try {
-		const pantryItems = await PantryItem.findByUserId(req.user.id);
+		const pantryResult = await PantryItem.findByUserId(req.user.id, {
+			limit: 1000,
+			offset: 0
+		});
+		const pantryItems = pantryResult.items || [];
 		const expiringItems = await PantryItem.getExpiringSoon(req.user.id, 7);
 
 		const expiringNames = expiringItems.map(item => item.name);
@@ -79,7 +150,23 @@ export const getPantrySuggestions = async (req, res, next) => {
  */
 export const saveRecipe = async (req, res, next) => {
 	try {
-		const recipe = await Recipe.create(req.user.id, req.body);
+		const normalizedRecipe = normalizeRecipePayload(req.body);
+
+		if (!normalizedRecipe.name) {
+			return res.status(400).json({
+				success: false,
+				message: 'Recipe name is required'
+			});
+		}
+
+		if (!normalizedRecipe.instructions.length) {
+			return res.status(400).json({
+				success: false,
+				message: 'Recipe instructions are required'
+			});
+		}
+
+		const recipe = await Recipe.create(req.user.id, normalizedRecipe);
 
 		res.status(201).json({
 			success: true,
@@ -96,9 +183,10 @@ export const saveRecipe = async (req, res, next) => {
  */
 export const getRecipes = async (req, res, next) => {
 	try {
-		const { search, cuisine_type, difficulty, dietary_tag, max_cook_time, sort_by, sort_order, limit, offset } = req.query;
+		const { search, cuisine_type, difficulty, dietary_tag, max_cook_time, sort_by, sort_order, page = 1, limit = 9 } = req.query;
+		const offset = (parseInt(page) - 1) * parseInt(limit);
 
-		const recipes = await Recipe.findByUserId(req.user.id, {
+		const result = await Recipe.findByUserId(req.user.id, {
 			search,
 			cuisine_type,
 			difficulty,
@@ -106,13 +194,19 @@ export const getRecipes = async (req, res, next) => {
 			max_cook_time: max_cook_time ? parseInt(max_cook_time) : undefined,
 			sort_by,
 			sort_order,
-			limit: limit ? parseInt(limit) : undefined,
-			offset: offset ? parseInt(offset) : undefined
+			limit: parseInt(limit),
+			offset
 		});
 
 		res.json({
 			success: true,
-			data: { recipes }
+			data: { 
+				recipes: result.recipes,
+				total: result.total,
+				page: parseInt(page),
+				limit: parseInt(limit),
+				totalPages: Math.ceil(result.total / parseInt(limit))
+			}
 		});
 	} catch (error) {
 		next(error);

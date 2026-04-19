@@ -2,7 +2,7 @@ import db from '../config/db.js';
 
 class Recipe {
   /**
-   * Tạo công thức nấu ăn mới
+  * Create a new recipe
    */
   static async create(userId, recipeData) {
     const {
@@ -26,7 +26,7 @@ class Recipe {
     try {
       await client.query('BEGIN');
 
-      // Tạo công thức
+      // Create recipe row
       const recipeResult = await client.query(
         `INSERT INTO recipes
          (user_id, name, description, cuisine_type, difficulty, prep_time, cook_time, servings, instructions, dietary_tags, user_notes, image_url)
@@ -38,7 +38,7 @@ class Recipe {
 
       const recipe = recipeResult.rows[0];
 
-      // Thêm nguyên liệu
+      // Insert ingredients
       if (ingredients && ingredients.length > 0) {
         for (const ingredient of ingredients) {
           await client.query(
@@ -49,7 +49,7 @@ class Recipe {
         }
       }
 
-      // Thêm thông tin dinh dưỡng
+      // Insert nutrition info
       if (nutrition) {
         await client.query(
           `INSERT INTO recipe_nutrition (recipe_id, calories, protein, carbs, fats, fiber)
@@ -60,7 +60,7 @@ class Recipe {
 
       await client.query('COMMIT');
 
-      // Trả về recipe đầy đủ
+      // Return full recipe payload
       return await this.findById(recipe.id, userId);
     } catch (error) {
       await client.query('ROLLBACK');
@@ -71,7 +71,7 @@ class Recipe {
   }
 
   /**
-   * Lấy công thức nấu ăn theo ID với nguyên liệu và dinh dưỡng
+    * Get recipe by ID with ingredients and nutrition
    */
   static async findById(id, userId) {
     const recipeResult = await db.query(
@@ -85,13 +85,13 @@ class Recipe {
 
     const recipe = recipeResult.rows[0];
 
-    // Lấy nguyên liệu
+    // Load ingredients
     const ingredientsResult = await db.query(
       'SELECT ingredient_name as name, quantity, unit FROM recipe_ingredients WHERE recipe_id = $1',
       [id]
     );
 
-    // Lấy thông tin dinh dưỡng
+    // Load nutrition info
     const nutritionResult = await db.query(
       'SELECT calories, protein, carbs, fats, fiber FROM recipe_nutrition WHERE recipe_id = $1',
       [id]
@@ -105,50 +105,60 @@ class Recipe {
   }
 
   /**
-   * Lấy tất cả công thức nấu ăn của người dùng với bộ lọc
+    * Get all user recipes with filters (includes shared demo data)
    */
   static async findByUserId(userId, filters = {}) {
-    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1';
-    const params = [userId];
-    let paramCount = 1;
+    // Get demo user ID for shared data
+    const demoUserResult = await db.query("SELECT id FROM users WHERE email = 'demo@gourmet.com'");
+    const demoUserId = demoUserResult.rows[0]?.id;
+
+    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1 OR r.user_id = $2';
+    let countQuery = 'SELECT COUNT(*) as total FROM recipes r WHERE r.user_id = $1 OR r.user_id = $2';
+    const params = [userId, demoUserId];
+    let paramCount = 2;
 
     if (filters.search) {
       paramCount++;
       query += ` AND (r.name ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`;
+      countQuery += ` AND (r.name ILIKE $${paramCount} OR r.description ILIKE $${paramCount})`;
       params.push(`%${filters.search}%`);
     }
 
     if (filters.cuisine_type) {
       paramCount++;
       query += ` AND r.cuisine_type = $${paramCount}`;
+      countQuery += ` AND r.cuisine_type = $${paramCount}`;
       params.push(filters.cuisine_type);
     }
 
     if (filters.difficulty) {
       paramCount++;
       query += ` AND r.difficulty = $${paramCount}`;
+      countQuery += ` AND r.difficulty = $${paramCount}`;
       params.push(filters.difficulty);
     }
 
     if (filters.dietary_tag) {
       paramCount++;
       query += ` AND $${paramCount} = ANY(r.dietary_tags)`;
+      countQuery += ` AND $${paramCount} = ANY(r.dietary_tags)`;
       params.push(filters.dietary_tag);
     }
 
     if (filters.max_cook_time) {
       paramCount++;
       query += ` AND r.cook_time <= $${paramCount}`;
+      countQuery += ` AND r.cook_time <= $${paramCount}`;
       params.push(filters.max_cook_time);
     }
 
-    // Sắp xếp
+    // Sorting
     const sortBy = filters.sort_by || 'created_at';
     const sortOrder = filters.sort_order === 'asc' ? 'ASC' : 'DESC';
     query += ` ORDER BY r.${sortBy} ${sortOrder}`;
 
-    // Phân trang
-    const limit = filters.limit || 20;
+    // Pagination
+    const limit = filters.limit || 10;
     const offset = filters.offset || 0;
     paramCount++;
     query += ` LIMIT $${paramCount}`;
@@ -158,11 +168,22 @@ class Recipe {
     params.push(offset);
 
     const result = await db.query(query, params);
-    return result.rows;
+    
+    const countParams = [userId, demoUserId];
+    if (filters.search) countParams.push(`%${filters.search}%`);
+    if (filters.cuisine_type) countParams.push(filters.cuisine_type);
+    if (filters.difficulty) countParams.push(filters.difficulty);
+    if (filters.dietary_tag) countParams.push(filters.dietary_tag);
+    if (filters.max_cook_time) countParams.push(filters.max_cook_time);
+    
+    const countResult = await db.query(countQuery, countParams);
+    const total = parseInt(countResult.rows[0].total);
+
+    return { recipes: result.rows, total };
   }
 
   /**
-   * Lấy công thức nấu ăn gần đây
+    * Get recent recipes
    */
   static async getRecent(userId, limit = 5) {
     const result = await db.query(
@@ -179,7 +200,7 @@ class Recipe {
   }
 
   /**
-   * Cập nhật công thức nấu ăn
+    * Update recipe
    */
   static async update(id, userId, updates) {
     const {
@@ -219,7 +240,7 @@ class Recipe {
   }
 
   /**
-   * Xóa công thức nấu ăn
+    * Delete recipe
    */
   static async delete(id, userId) {
     const result = await db.query(
@@ -231,7 +252,7 @@ class Recipe {
   }
 
   /**
-   * Lấy thống kê công thức nấu ăn
+    * Get recipe statistics
    */
   static async getStats(userId) {
     const result = await db.query(
@@ -248,7 +269,7 @@ class Recipe {
   }
 
   /**
-   * Đánh dấu công thức nấu ăn là yêu thích
+    * Toggle favorite recipe
    */
   static async toggleFavorite(id, userId) {
     const result = await db.query(
