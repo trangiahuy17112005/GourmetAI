@@ -16,7 +16,6 @@ pool.on('connect', () => {
 
 pool.on('error', (err) => {
     console.error('Database connection error:', err);
-    console.error('Please check your DATABASE_URL in .env file');
 })
 
 const warnOnPotentialRawQuery = (text, params) => {
