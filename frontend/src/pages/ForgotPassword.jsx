@@ -43,7 +43,7 @@ const ForgotPassword = () => {
             setCountdown(60); // Restart countdown
             toast.success('Reset email sent again!');
         } catch (error) {
-            toast.error('Failed to resend email. Please try again.');
+            toast.error(error.response?.data?.message || 'Failed to resend email. Please try again.');
         } finally {
             setLoading(false);
         }

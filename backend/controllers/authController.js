@@ -322,12 +322,19 @@ export const requestPasswordReset = async (req, res, next) => {
       try {
         await sendPasswordResetEmail(email, resetToken, user.name);
       } catch (emailError) {
-        console.error('Failed to send reset email:', emailError);
-        // Don't reveal email sending failure to user
+        console.error('Failed to send reset email:', emailError?.message || emailError);
+
+        // Invalidate the token since the user never received it
+        await User.clearResetToken(user.id).catch(() => {});
+
+        return res.status(502).json({
+          success: false,
+          message: "Unable to send password reset email. Please try again later.",
+        });
       }
     }
 
-    // Always return success for security
+    // Keep the same response for unknown emails to avoid account enumeration
     res.json({
       success: true,
       message:
