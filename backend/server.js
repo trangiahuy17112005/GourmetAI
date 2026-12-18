@@ -17,6 +17,7 @@ import { fileURLToPath } from "url";
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const isProduction = process.env.NODE_ENV === 'production';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -80,6 +81,11 @@ app.use('/api/recipes', recipeRoutes);
 app.use('/api/pantry', pantryRoutes);
 app.use('/api/meal-plans', mealPlanRoutes);
 app.use('/api/shopping-list', shoppingListRoutes);
+
+// Health check (used by Render)
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
 
 if (isProduction) {
   const frontendDistPath = path.join(__dirname, '../frontend/dist');

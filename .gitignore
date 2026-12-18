@@ -35,6 +35,9 @@ __tests__/
 *.test.js
 *.spec.js
 test-*.js
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/.e2e-state.json
 
 # Temporary files
 *.tmp

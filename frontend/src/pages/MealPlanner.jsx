@@ -15,7 +15,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import toast from "react-hot-toast";
 import { format, startOfWeek, addDays } from "date-fns";
 
-const API_BASE = "http://localhost:5001/api";
+const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
 
 const getAuthHeader = () => {
   const token = localStorage.getItem("token");
@@ -377,7 +377,7 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
 
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5001/api/meal-plans", {
+      const res = await fetch(`${API_BASE}/meal-plans`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
