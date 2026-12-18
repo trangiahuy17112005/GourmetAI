@@ -13,12 +13,10 @@ const Login = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log('Form submitted with:', { email, password });
         setLoading(true);
 
         try {
             const result = await login(email, password);
-            console.log('Login result:', result);
 
             if (result.success) {
                 toast.success('Welcome back!');
@@ -27,7 +25,7 @@ const Login = () => {
                 toast.error(result.message || 'Login failed');
             }
         } catch (error) {
-            console.error('Login error:', error);
+            console.error('Login error:', error?.message || 'Unknown error');
             toast.error('An error occurred. Please try again.');
         } finally {
             setLoading(false);
