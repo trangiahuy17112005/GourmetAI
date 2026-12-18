@@ -12,6 +12,7 @@ import mealPlanRoutes from './routes/mealPlans.js';
 import shoppingListRoutes from './routes/shoppingList.js';
 import { requireJsonContentType } from "./middleware/security.js";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 
 dotenv.config();
@@ -89,10 +90,15 @@ app.get('/api/health', (req, res) => {
 
 if (isProduction) {
   const frontendDistPath = path.join(__dirname, '../frontend/dist');
+  const frontendIndexPath = path.join(frontendDistPath, 'index.html');
   app.use(express.static(frontendDistPath));
 
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  // SPA fallback. Express 5 no longer accepts the bare '*' wildcard.
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api') || !fs.existsSync(frontendIndexPath)) {
+      return next();
+    }
+    res.sendFile(frontendIndexPath);
   });
 }
 
