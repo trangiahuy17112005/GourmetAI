@@ -23,7 +23,6 @@ const RecipeGenerator = () => {
     const [generating, setGenerating] = useState(false);
     const [generatedRecipe, setGeneratedRecipe] = useState(null);
     const [saving, setSaving] = useState(false);
-    const [preferencesLoaded, setPreferencesLoaded] = useState(false);
 
     // Load user preferences on component mount
     useEffect(() => {
@@ -50,8 +49,6 @@ const RecipeGenerator = () => {
                 }
             } catch (error) {
                 console.error('Failed to load user preferences:', error);
-            } finally {
-                setPreferencesLoaded(true);
             }
         };
 

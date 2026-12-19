@@ -20,7 +20,6 @@ const Pagination = ({ page, totalPages, onPageChange, color = 'emerald' }) => {
   };
 
   const activeClass = color === 'orange' ? 'bg-orange-500 text-white' : 'bg-emerald-500 text-white';
-  const hoverClass = color === 'orange' ? 'hover:bg-orange-50' : 'hover:bg-emerald-50';
   const borderClass = color === 'orange' ? 'border-orange-300 text-orange-600 hover:bg-orange-50' : 'border-gray-300 text-gray-600 hover:bg-gray-50';
 
   return (

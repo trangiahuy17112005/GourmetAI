@@ -44,7 +44,7 @@ const MyRecipes = () => {
         setRecipes(data?.recipes || []);
         setTotalPages(data?.totalPages || 1);
         setTotalRecipes(data?.total || 0);
-    } catch (error) {
+    } catch {
         toast.error('Failed to load recipes');
     } finally {
         setLoading(false);
@@ -88,7 +88,7 @@ const MyRecipes = () => {
             await api.delete(`/recipes/${id}`);
             setRecipes(recipes.filter(recipe => recipe.id !== id));
             toast.success('Recipe deleted');
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete recipe');
         } finally {
             setDeleteLoadingId(null);

@@ -26,24 +26,13 @@ const RecipeDetail = () => {
         const recipeData = response.data.data.recipe;
         setRecipe(recipeData);
         setServings(recipeData.servings || 4);
-    } catch (error) {
+    } catch {
         toast.error('Failed to load recipe');
         navigate('/recipes');
     } finally {
         setLoading(false);
     }
 };
-
-    const loadRecipe = () => {
-        const recipeData = getRecipeById(parseInt(id));
-        if (recipeData) {
-            setRecipe(recipeData);
-            setServings(recipeData.servings || 4);
-        } else {
-            toast.error('Recipe not found');
-            navigate('/recipes');
-        }
-    };
 
     const handleDelete = async () => {
         setConfirmDialogOpen(true);
@@ -55,7 +44,7 @@ const RecipeDetail = () => {
             await api.delete(`/recipes/${id}`);
             toast.success('Recipe deleted');
             navigate('/recipes');
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete recipe');
         } finally {
             setDeleteLoading(false);
@@ -279,7 +268,6 @@ const RecipeDetail = () => {
 
             <ConfirmDialog
                 isOpen={confirmDialogOpen}
-                title="localhost:5173 cho biết"
                 message="Are you sure you want to delete this recipe?"
                 confirmText="OK"
                 cancelText="Cancel"

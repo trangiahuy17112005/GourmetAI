@@ -14,13 +14,10 @@ import Sidebar from "../components/Sidebar";
 import ConfirmDialog from "../components/ConfirmDialog";
 import toast from "react-hot-toast";
 import { format, startOfWeek, addDays } from "date-fns";
+import api from "../services/api";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
-
-const getAuthHeader = () => {
-  const token = localStorage.getItem("token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+const getErrorMessage = (err, fallback) =>
+  err.response?.data?.message || err.message || fallback;
 
 const MEAL_TYPES = ["breakfast", "lunch", "dinner"];
 const DAYS_OF_WEEK = [
@@ -46,7 +43,6 @@ const MealPlanner = () => {
   const [confirmDialog, setConfirmDialog] = useState({
     isOpen: false,
     variant: "delete",
-    title: "localhost:5173 cho biết",
     message: "",
     action: null,
     payload: null,
@@ -62,13 +58,10 @@ const MealPlanner = () => {
     setLoading(true);
     try {
       const startDate = format(weekStart, "yyyy-MM-dd");
-      const res = await fetch(
-        `${API_BASE}/meal-plans/weekly?start_date=${startDate}`,
-        { headers: { ...getAuthHeader() } },
-      );
-      const data = await res.json();
-
-      if (!res.ok) throw new Error(data.message || "Failed to load meal plan");
+      const res = await api.get("/meal-plans/weekly", {
+        params: { start_date: startDate },
+      });
+      const data = res.data;
 
       // Organize meals by date and meal type
       const organized = {};
@@ -79,7 +72,10 @@ const MealPlanner = () => {
       });
       setMealPlan(organized);
     } catch (err) {
-      toast.error("Failed to load meal plan: " + err.message);
+      toast.error(
+        "Failed to load meal plan: " +
+          getErrorMessage(err, "Failed to load meal plan"),
+      );
     } finally {
       setLoading(false);
     }
@@ -88,16 +84,18 @@ const MealPlanner = () => {
   const loadRecipes = async () => {
     try {
       // Load a larger set for the picker and use API total for accurate stats.
-      const res = await fetch(`${API_BASE}/recipes?page=1&limit=1000`, {
-        headers: { ...getAuthHeader() },
+      const res = await api.get("/recipes", {
+        params: { page: 1, limit: 1000 },
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to load recipes");
+      const data = res.data;
       const apiRecipes = data.data?.recipes || [];
       setRecipes(apiRecipes);
       setTotalRecipes(data.data?.total ?? apiRecipes.length);
     } catch (err) {
-      toast.error("Failed to load recipes: " + err.message);
+      toast.error(
+        "Failed to load recipes: " +
+          getErrorMessage(err, "Failed to load recipes"),
+      );
     }
   };
 
@@ -110,7 +108,6 @@ const MealPlanner = () => {
     setConfirmDialog({
       isOpen: true,
       variant: "delete",
-      title: "localhost:5173 cho biết",
       message: "Remove this meal from your plan?",
       action: "removeMeal",
       payload: { mealId },
@@ -120,12 +117,7 @@ const MealPlanner = () => {
   const removeMealById = async (mealId) => {
     setRemoveLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/meal-plans/${mealId}`, {
-        method: "DELETE",
-        headers: { ...getAuthHeader() },
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to remove meal");
+      await api.delete(`/meal-plans/${mealId}`);
 
       // Update local state
       const updatedPlan = { ...mealPlan };
@@ -139,7 +131,10 @@ const MealPlanner = () => {
       setMealPlan(updatedPlan);
       toast.success("Meal removed");
     } catch (err) {
-      toast.error("Failed to remove meal: " + err.message);
+      toast.error(
+        "Failed to remove meal: " +
+          getErrorMessage(err, "Failed to remove meal"),
+      );
     } finally {
       setRemoveLoading(false);
     }
@@ -377,25 +372,18 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/meal-plans`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeader(),
-        },
-        body: JSON.stringify({
-          recipe_id: selectedRecipe,
-          meal_date: date,
-          meal_type: mealType,
-        }),
+      await api.post("/meal-plans", {
+        recipe_id: selectedRecipe,
+        meal_date: date,
+        meal_type: mealType,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to add meal");
 
       toast.success("Meal added to plan");
       onSuccess(); // trigger reload from BE
     } catch (err) {
-      toast.error("Failed to add meal: " + err.message);
+      toast.error(
+        "Failed to add meal: " + getErrorMessage(err, "Failed to add meal"),
+      );
     } finally {
       setLoading(false);
     }

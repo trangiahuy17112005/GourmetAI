@@ -35,9 +35,7 @@ const ConfirmDialog = ({
     const isDelete = variant === 'delete';
     const isAdd = variant === 'add';
     const isInfo = variant === 'info';
-    const resolvedTitle = !title || String(title).toLowerCase().includes('localhost:5173')
-        ? (isDelete ? 'Confirm Delete' : isAdd ? 'Confirm Action' : 'Notice')
-        : title;
+    const resolvedTitle = title || (isDelete ? 'Confirm Delete' : isAdd ? 'Confirm Action' : 'Notice');
 
     const iconWrapClass = isDelete
         ? 'bg-red-100 text-red-600'

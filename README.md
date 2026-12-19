@@ -99,10 +99,8 @@ Recipe-Generator/
 │   │   ├── shoppingList.js
 │   │   └── user.js
 │   ├── utils/
-│   │   ├── commonPantryItems.js
 │   │   ├── email.js
-│   │   ├── gemini.js
-│   │   └── seedCommonPantry.js
+│   │   └── gemini.js
 │   ├── jest.config.js
 │   ├── migrate.js
 │   ├── run-migration.js

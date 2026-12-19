@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/auth-context';
 import toast from 'react-hot-toast';
 import { ChefHat, Mail, Lock } from 'lucide-react';
+import SocialAuthButtons from '../components/SocialAuthButtons';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -10,6 +11,21 @@ const Login = () => {
     const [loading, setLoading] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const oauthErrorShownRef = useRef(false);
+
+    useEffect(() => {
+        if (searchParams.get('oauth') !== 'error') return;
+
+        if (!oauthErrorShownRef.current) {
+            oauthErrorShownRef.current = true;
+            toast.error('Đăng nhập Google/GitHub thất bại. Vui lòng thử lại.');
+        }
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('oauth');
+        setSearchParams(nextParams, { replace: true });
+    }, [searchParams, setSearchParams]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -101,6 +117,8 @@ const Login = () => {
                             {loading ? 'Signing in...' : 'Sign In'}
                         </button>
                     </form>
+
+                    <SocialAuthButtons />
 
                     {/* Sign Up Link */}
                     <p className="text-center text-sm text-gray-600 mt-6">

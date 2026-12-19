@@ -24,7 +24,6 @@ const Pantry = () => {
     const [confirmDialog, setConfirmDialog] = useState({
         isOpen: false,
         variant: 'delete',
-        title: 'localhost:5173 cho biết',
         message: '',
         action: null,
         payload: null
@@ -46,7 +45,7 @@ const Pantry = () => {
             setItems(data?.items || []);
             setTotalPages(data?.totalPages || 1);
             setTotalItems(data?.total || 0);
-        } catch (error) {
+        } catch {
             toast.error('Failed to load pantry items');
         } finally {
             setLoading(false);
@@ -82,7 +81,6 @@ const Pantry = () => {
         setConfirmDialog({
             isOpen: true,
             variant: 'delete',
-            title: 'localhost:5173 cho biết',
             message: 'Are you sure you want to delete this item?',
             action: 'deletePantryItem',
             payload: { id }
@@ -95,7 +93,7 @@ const Pantry = () => {
             await api.delete(`/pantry/${id}`);
             setItems(items.filter(item => item.id !== id));
             toast.success('Item deleted');
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete item');
         } finally {
             setDeleteLoadingId(null);
@@ -341,7 +339,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
             toast.success('Item added to pantry');
             onSuccess(response.data?.data?.item);
             onClose();
-        } catch (error) {
+        } catch {
             toast.error('Failed to add item');
         } finally {
             setLoading(false);

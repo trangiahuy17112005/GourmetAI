@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { User, Lock, Trash2, Save } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
@@ -64,7 +64,7 @@ const Settings = () => {
                     measurement_unit: userPrefs.measurement_unit || 'metric'
                 });
             }
-        } catch (error) {
+        } catch {
             // Fallback to auth context user
             setProfile({
                 name: user?.name || '',
@@ -149,7 +149,7 @@ const Settings = () => {
             toast.success('Account deleted successfully');
             await logout();
             navigate('/login');
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete account');
         } finally {
             setDeleteLoading(false);
@@ -439,7 +439,6 @@ const Settings = () => {
 
             <ConfirmDialog
                 isOpen={confirmDialogOpen}
-                title="localhost:5173 cho biết"
                 message="Are you sure you want to delete your account? This action cannot be undone."
                 confirmText="OK"
                 cancelText="Cancel"

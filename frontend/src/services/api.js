@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const API_URL = rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl.replace(/\/$/, '')}/api`;
 let refreshRequest = null;
 
 // Create axios instance
@@ -42,7 +43,8 @@ api.interceptors.response.use(
         const status = error.response?.status;
         const isAuthEndpoint = originalRequest?.url?.includes('/auth/login') ||
             originalRequest?.url?.includes('/auth/signup') ||
-            originalRequest?.url?.includes('/auth/refresh');
+            originalRequest?.url?.includes('/auth/refresh') ||
+            originalRequest?.url?.includes('/auth/oauth/exchange');
 
         // Don't intercept auth endpoint errors - let them bubble up
         if (isAuthEndpoint) {
@@ -92,4 +94,5 @@ api.interceptors.response.use(
     }
 );
 
+export { API_URL };
 export default api;
