@@ -19,7 +19,7 @@ const Login = () => {
 
         if (!oauthErrorShownRef.current) {
             oauthErrorShownRef.current = true;
-            toast.error('Đăng nhập Google/GitHub thất bại. Vui lòng thử lại.');
+            toast.error('Google/GitHub sign-in failed. Please try again.');
         }
 
         const nextParams = new URLSearchParams(searchParams);
