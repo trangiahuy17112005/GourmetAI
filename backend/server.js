@@ -11,6 +11,7 @@ import pantryRoutes from './routes/pantry.js';
 import mealPlanRoutes from './routes/mealPlans.js';
 import shoppingListRoutes from './routes/shoppingList.js';
 import { requireJsonContentType } from "./middleware/security.js";
+import authRateLimit from "./middleware/authRateLimit.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -47,17 +48,9 @@ const corsOptions = {
   allowedHeaders: ['Content-Type', 'Authorization']
 };
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, message: 'Too many auth requests, please try again in 15 minutes' }
-});
-
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
   message: { success: false, message: 'Too many requests, please try again later' }
@@ -68,14 +61,15 @@ app.use(helmet());
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(globalLimiter);
+
+// Strict limiter for credential/registration/reset/exchange endpoints only.
+app.use('/api/auth', authRateLimit);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(requireJsonContentType);
 
-
-
 // API Routes
-app.use('/api/auth', authLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use('/api/recipes', recipeRoutes);

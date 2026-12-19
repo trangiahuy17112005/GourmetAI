@@ -53,8 +53,9 @@ const ResetPassword = () => {
         } catch (error) {
             const message = error.response?.data?.message || 'Failed to reset password';
             toast.error(message);
-            
-            if (message.includes('expired') || message.includes('Invalid')) {
+
+            // 400 covers both an invalid/expired/used token and a malformed one.
+            if (error.response?.status === 400) {
                 setValidToken(false);
             }
         } finally {
@@ -74,7 +75,7 @@ const ResetPassword = () => {
                         This password reset link is invalid or has expired.
                     </p>
                     <Link
-                        to="/reset-password"
+                        to="/forgot-password"
                         className="inline-block bg-orange-400 hover:bg-orange-500 text-white font-medium px-6 py-2.5 rounded-lg transition-colors"
                     >
                         Request New Link

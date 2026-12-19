@@ -14,7 +14,6 @@ const ShoppingList = () => {
     const [confirmDialog, setConfirmDialog] = useState({
         isOpen: false,
         variant: 'delete',
-        title: 'localhost:5173 cho biết',
         message: '',
         action: null
     });
@@ -98,7 +97,7 @@ const ShoppingList = () => {
             setItems(updatedItems);
             organizeByGroup(updatedItems);
             toast.success('Item removed');
-        } catch (error) {
+        } catch {
             toast.error('Failed to delete item');
         } finally {
             setActionLoading((prev) => ({ ...prev, deletingItemId: null }));
@@ -121,7 +120,7 @@ const ShoppingList = () => {
             setItems(updatedItems);
             organizeByGroup(updatedItems);
             toast.success('Checked items cleared');
-        } catch (error) {
+        } catch {
             toast.error('Failed to clear items');
         } finally {
             setActionLoading((prev) => ({ ...prev, clearChecked: false }));
@@ -207,7 +206,6 @@ const ShoppingList = () => {
         setConfirmDialog({
             isOpen: true,
             variant,
-            title: 'localhost:5173 cho biết',
             message,
             action,
             payload

@@ -1,23 +1,24 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useState } from 'react';
 import api from '../services/api';
+import { AuthContext } from './auth-context';
 
-const AuthContext = createContext(null);
+const readStoredUser = () => {
+    const token = localStorage.getItem('token');
+    const savedUser = localStorage.getItem('user');
+    if (!token || !savedUser) return null;
+
+    try {
+        return JSON.parse(savedUser);
+    } catch {
+        return null;
+    }
+};
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-
-    useEffect(() => {
-        // Check if user is logged in
-        const token = localStorage.getItem('token');
-        const savedUser = localStorage.getItem('user');
-
-        if (token && savedUser) {
-            setUser(JSON.parse(savedUser));
-        }
-        setLoading(false);
-    }, []);
+    // Initialize synchronously from storage so there is no loading flash or
+    // cascading setState inside an effect.
+    const [user, setUser] = useState(readStoredUser);
+    const loading = false;
 
     const login = async (email, password) => {
         try {
@@ -55,6 +56,24 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const completeOAuth = async (code) => {
+        try {
+            const response = await api.post('/auth/oauth/exchange', { code });
+            const { user, token } = response.data.data;
+
+            localStorage.setItem('token', token);
+            localStorage.setItem('user', JSON.stringify(user));
+            setUser(user);
+
+            return { success: true };
+        } catch (error) {
+            return {
+                success: false,
+                message: error.response?.data?.message || 'OAuth login failed'
+            };
+        }
+    };
+
     const logout = async () => {
         try {
             await api.post('/auth/logout', {});
@@ -72,6 +91,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         register,
+        completeOAuth,
         logout,
         isAuthenticated: !!user
     };
@@ -79,10 +99,4 @@ export const AuthProvider = ({ children }) => {
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth must be used within AuthProvider');
-    }
-    return context;
-};
+export default AuthProvider;

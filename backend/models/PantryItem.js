@@ -19,17 +19,12 @@ class PantryItem {
   }
 
   /**
-   * Get all pantry items of a user with pagination and count (includes shared demo data)
+   * Get all pantry items of a user with pagination and count
    */
   static async findByUserId(userId, filters = {}) {
-    // Get demo user ID for shared data
-    const demoUserResult = await db.query("SELECT id FROM users WHERE email = 'demo@gourmet.com'");
-    const demoUserId = demoUserResult.rows[0]?.id;
-
-    // Query: user's data OR demo user's data (shared)
-    let query = 'SELECT * FROM pantry_items WHERE user_id = $1 OR user_id = $2';
-    const params = [userId, demoUserId];
-    let paramCount = 2;
+    let query = 'SELECT * FROM pantry_items WHERE user_id = $1';
+    const params = [userId];
+    let paramCount = 1;
 
     if (filters.category) {
       paramCount++;
@@ -49,7 +44,7 @@ class PantryItem {
       params.push(`%${filters.search}%`);
     }
 
-    query += ' ORDER BY (user_id != $2) DESC, created_at DESC';
+    query += ' ORDER BY created_at DESC';
 
     const limit = filters.limit || 10;
     const offset = filters.offset || 0;
@@ -95,14 +90,19 @@ class PantryItem {
    * Get items that are expiring soon (within the next 7 days)
    */
   static async getExpiringSoon(userId, days = 7) {
+    const parsedDays = Number.parseInt(days, 10);
+    const safeDays = Number.isFinite(parsedDays)
+      ? Math.min(365, Math.max(1, parsedDays))
+      : 7;
+
     const result = await db.query(
       `SELECT * FROM pantry_items
        WHERE user_id = $1
        AND expiry_date IS NOT NULL
-       AND expiry_date <= CURRENT_DATE + INTERVAL '${days} days'
+       AND expiry_date <= CURRENT_DATE + ($2 * INTERVAL '1 day')
        AND expiry_date >= CURRENT_DATE
        ORDER BY expiry_date ASC`,
-      [userId]
+      [userId, safeDays]
     );
 
     return result.rows;

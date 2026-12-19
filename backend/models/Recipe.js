@@ -1,5 +1,14 @@
 import db from '../config/db.js';
 
+const SORT_COLUMNS = {
+  created_at: 'r.created_at',
+  updated_at: 'r.updated_at',
+  name: 'r.name',
+  prep_time: 'r.prep_time',
+  cook_time: 'r.cook_time',
+  difficulty: 'r.difficulty'
+};
+
 class Recipe {
   /**
   * Create a new recipe
@@ -105,17 +114,13 @@ class Recipe {
   }
 
   /**
-    * Get all user recipes with filters (includes shared demo data)
+    * Get all user recipes with filters
    */
   static async findByUserId(userId, filters = {}) {
-    // Get demo user ID for shared data
-    const demoUserResult = await db.query("SELECT id FROM users WHERE email = 'demo@gourmet.com'");
-    const demoUserId = demoUserResult.rows[0]?.id;
-
-    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1 OR r.user_id = $2';
-    let countQuery = 'SELECT COUNT(*) as total FROM recipes r WHERE r.user_id = $1 OR r.user_id = $2';
-    const params = [userId, demoUserId];
-    let paramCount = 2;
+    let query = 'SELECT r.*, rn.calories FROM recipes r LEFT JOIN recipe_nutrition rn ON r.id = rn.recipe_id WHERE r.user_id = $1';
+    let countQuery = 'SELECT COUNT(*) as total FROM recipes r WHERE r.user_id = $1';
+    const params = [userId];
+    let paramCount = 1;
 
     if (filters.search) {
       paramCount++;
@@ -152,10 +157,10 @@ class Recipe {
       params.push(filters.max_cook_time);
     }
 
-    // Sorting
-    const sortBy = filters.sort_by || 'created_at';
+    // Sorting (whitelist columns to prevent SQL injection through sort_by)
+    const sortColumn = SORT_COLUMNS[filters.sort_by] || SORT_COLUMNS.created_at;
     const sortOrder = filters.sort_order === 'asc' ? 'ASC' : 'DESC';
-    query += ` ORDER BY r.${sortBy} ${sortOrder}`;
+    query += ` ORDER BY ${sortColumn} ${sortOrder}`;
 
     // Pagination
     const limit = filters.limit || 10;
@@ -169,7 +174,7 @@ class Recipe {
 
     const result = await db.query(query, params);
     
-    const countParams = [userId, demoUserId];
+    const countParams = [userId];
     if (filters.search) countParams.push(`%${filters.search}%`);
     if (filters.cuisine_type) countParams.push(filters.cuisine_type);
     if (filters.difficulty) countParams.push(filters.difficulty);

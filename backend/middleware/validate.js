@@ -1,7 +1,15 @@
 import Joi from 'joi';
 import sanitizeHtml from 'sanitize-html';
 
-const sanitizeValue = (value) => {
+// Passwords must be stored exactly as the user typed them. Sanitizing or trimming
+// them would silently change the credential and break login/reset flows.
+const PASSWORD_FIELDS = new Set(['password', 'newPassword', 'currentPassword', 'confirmPassword']);
+
+const sanitizeValue = (value, key) => {
+  if (PASSWORD_FIELDS.has(key)) {
+    return value;
+  }
+
   if (typeof value === 'string') {
     return sanitizeHtml(value, {
       allowedTags: [],
@@ -10,11 +18,13 @@ const sanitizeValue = (value) => {
   }
 
   if (Array.isArray(value)) {
-    return value.map(sanitizeValue);
+    return value.map((item) => sanitizeValue(item));
   }
 
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([key, val]) => [key, sanitizeValue(val)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, val]) => [childKey, sanitizeValue(val, childKey)])
+    );
   }
 
   return value;
@@ -42,12 +52,14 @@ export const validateBody = (schema) => (req, res, next) => {
 export const commonRules = {
   trimmedString: Joi.string().trim(),
   cleanEmail: Joi.string().trim().lowercase().email(),
+  // Keep the rule intentionally simple: any characters are allowed as long as
+  // the password has at least 6 characters. Do not require uppercase letters,
+  // numbers, or special characters.
   strongPassword: Joi.string()
-    .min(8)
+    .min(6)
     .max(128)
-    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d\s])[\S]+$/, 'strong password')
     .messages({
-      'string.pattern.name':
-        'Password must include uppercase, lowercase, number, special character, and no spaces'
+      'string.min': 'Password must be at least 6 characters',
+      'string.max': 'Password must be at most 128 characters'
     })
 };

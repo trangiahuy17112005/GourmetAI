@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import db from "../config/db.js";
 import bcrypt from "bcryptjs";
 
@@ -7,6 +8,25 @@ class User {
    */
   static async create({ email, password, name }) {
     const hashedPassword = await bcrypt.hash(password, 10);
+
+    const result = await db.query(
+      `INSERT INTO users (email, password_hash, name)
+			 VALUES ($1, $2, $3)
+			 RETURNING id, email, name, created_at`,
+      [email, hashedPassword, name],
+    );
+
+    return result.rows[0];
+  }
+
+  /**
+   * Create a new user from an OAuth provider (no usable password).
+   * The random password hash keeps password login disabled until the user
+   * resets their password.
+   */
+  static async createOAuth({ email, name }) {
+    const randomPassword = crypto.randomBytes(32).toString("hex");
+    const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
     const result = await db.query(
       `INSERT INTO users (email, password_hash, name)
@@ -72,39 +92,56 @@ class User {
   }
 
   /**
-   * Store password reset token
+   * Store password reset token. The expiry is computed by the database in
+   * relative terms because reset_token_expires has no time zone: building the
+   * expiry from a JS Date would skew it by the app/DB time zone offset.
    */
-  static async storeResetToken(email, token, expiresAt) {
+  static async storeResetToken(email, token, ttlMs) {
     await db.query(
       `UPDATE users 
-       SET reset_token = $1, reset_token_expires = $2 
-       WHERE email = $3`,
-      [token, expiresAt, email]
+       SET reset_token = $1,
+           reset_token_expires = NOW() + ($3 * INTERVAL '1 millisecond') 
+       WHERE email = $2`,
+      [token, email, ttlMs]
     );
   }
 
   /**
-   * Find user by reset token
+   * Atomically consume a valid reset token: set the new password and clear
+   * the token in one statement so the link can only be used once, even when
+   * two confirm requests arrive at the same time.
+   * @returns {Promise<string|null>} the user id, or null when the token is
+   *   unknown, already used or expired.
    */
-  static async findByResetToken(token) {
+  static async resetPasswordWithToken(tokenHash, newPassword) {
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
     const result = await db.query(
-      `SELECT * FROM users 
-       WHERE reset_token = $1 
-       AND reset_token_expires > NOW()`,
-      [token]
+      `UPDATE users
+       SET password_hash = $1,
+           reset_token = NULL,
+           reset_token_expires = NULL
+       WHERE reset_token = $2
+         AND reset_token_expires > NOW()
+       RETURNING id`,
+      [hashedPassword, tokenHash]
     );
-    return result.rows[0];
+
+    return result.rows[0]?.id || null;
   }
 
   /**
-   * Clear reset token
+   * Clear the reset token, but only when it is still the token identified by
+   * tokenHash (so a failed delivery from an older request cannot wipe a newer
+   * request's valid token).
    */
-  static async clearResetToken(id) {
+  static async clearResetToken(id, tokenHash) {
     await db.query(
       `UPDATE users 
        SET reset_token = NULL, reset_token_expires = NULL 
-       WHERE id = $1`,
-      [id]
+       WHERE id = $1
+         AND reset_token = $2`,
+      [id, tokenHash]
     );
   }
 

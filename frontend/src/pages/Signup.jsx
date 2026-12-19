@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/auth-context';
 import toast from 'react-hot-toast';
 import { ChefHat, Mail, Lock, User } from 'lucide-react';
+import SocialAuthButtons from '../components/SocialAuthButtons';
 
 const SignUp = () => {
     const [name, setName] = useState('');
@@ -111,6 +112,8 @@ const SignUp = () => {
                             {loading ? 'Creating account...' : 'Create Account'}
                         </button>
                     </form>
+
+                    <SocialAuthButtons />
 
                     {/* Login Link */}
                     <p className="text-center text-sm text-gray-600 mt-6">

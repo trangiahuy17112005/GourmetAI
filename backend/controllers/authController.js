@@ -1,56 +1,16 @@
 import User from "../models/User.js";
 import UserPreference from "../models/UserPreference.js";
-import jwt from "jsonwebtoken";
-import { seedCommonPantryForUser } from "../utils/seedCommonPantry.js";
 import RefreshToken from "../models/RefreshToken.js";
-import { sendPasswordResetEmail, generateResetToken } from "../utils/email.js";
-
-const ACCESS_TOKEN_EXPIRES_IN = "15m";
-const REFRESH_TOKEN_EXPIRES_IN = "7d";
-
-const getRefreshTokenSecret = () => process.env.REFRESH_TOKEN_SECRET || process.env.JWT_SECRET;
-const isProduction = process.env.NODE_ENV === "production";
-
-const getRefreshCookieOptions = () => ({
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: isProduction ? "none" : "lax",
-  path: "/api/auth",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
-
-// Generate JWT token
-const generateAccessToken = (user) => {
-  return jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, {
-    expiresIn: ACCESS_TOKEN_EXPIRES_IN,
-  });
-};
-
-const generateRefreshToken = (user) => {
-  return jwt.sign(
-    { id: user.id, email: user.email, type: "refresh" },
-    getRefreshTokenSecret(),
-    { expiresIn: REFRESH_TOKEN_EXPIRES_IN }
-  );
-};
-
-const issueSessionTokens = async (req, res, user) => {
-  const token = generateAccessToken(user);
-  const refreshToken = generateRefreshToken(user);
-  const decodedRefresh = jwt.verify(refreshToken, getRefreshTokenSecret());
-
-  await RefreshToken.create({
-    userId: user.id,
-    token: refreshToken,
-    expiresAt: new Date(decodedRefresh.exp * 1000),
-    userAgent: req.headers["user-agent"] || null,
-    ipAddress: req.ip || null,
-  });
-
-  res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
-
-  return token;
-};
+import jwt from "jsonwebtoken";
+import {
+  requestPasswordReset as requestPasswordResetService,
+  confirmPasswordReset,
+} from "../services/auth/passwordResetService.js";
+import {
+  getRefreshTokenSecret,
+  getRefreshCookieOptions,
+  issueSessionTokens,
+} from "../services/tokenService.js";
 
 /**
  * Register a new user
@@ -87,9 +47,6 @@ export const register = async (req, res, next) => {
       default_servings: 4,
       measurement_unit: "metric",
     });
-
-    // Give every new account the same default pantry baseline.
-    await seedCommonPantryForUser(user.id);
 
     // Generate token pair
     const token = await issueSessionTokens(req, res, user);
@@ -298,44 +255,10 @@ export const logout = async (req, res, next) => {
  */
 export const requestPasswordReset = async (req, res, next) => {
   try {
-    const { email } = req.body;
+    await requestPasswordResetService({ email: req.body.email });
 
-    if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide email",
-      });
-    }
-
-    const user = await User.findByEmail(email);
-
-    // Always return success message for security (don't reveal if email exists)
-    if (user) {
-      // Generate reset token
-      const resetToken = generateResetToken();
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
-
-      // Store token in database
-      await User.storeResetToken(email, resetToken, expiresAt);
-
-      // Send email
-      try {
-        await sendPasswordResetEmail(email, resetToken, user.name);
-      } catch (emailError) {
-        console.error('Failed to send reset email:', emailError?.message || emailError);
-
-        // Invalidate the token since the user never received it
-        await User.clearResetToken(user.id).catch(() => {});
-
-        return res.status(502).json({
-          success: false,
-          message: "Unable to send password reset email. Please try again later.",
-        });
-      }
-    }
-
-    // Keep the same response for unknown emails to avoid account enumeration
-    res.json({
+    // Same response whether the email exists or not (avoid account enumeration).
+    return res.json({
       success: true,
       message:
         "If an account exists with this email, a password reset link has been sent",
@@ -352,38 +275,16 @@ export const requestPasswordReset = async (req, res, next) => {
 export const resetPassword = async (req, res, next) => {
   try {
     const { token, newPassword } = req.body;
+    const result = await confirmPasswordReset({ token, newPassword });
 
-    if (!token || !newPassword) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide token and new password",
-      });
-    }
-
-    if (newPassword.length < 6) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 6 characters",
-      });
-    }
-
-    // Find user by token
-    const user = await User.findByResetToken(token);
-
-    if (!user) {
+    if (!result.ok) {
       return res.status(400).json({
         success: false,
         message: "Invalid or expired reset token",
       });
     }
 
-    // Update password
-    await User.updatePassword(user.id, newPassword);
-
-    // Clear reset token
-    await User.clearResetToken(user.id);
-
-    res.json({
+    return res.json({
       success: true,
       message: "Password reset successful. You can now login with your new password.",
     });
