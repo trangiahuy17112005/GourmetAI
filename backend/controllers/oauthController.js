@@ -12,6 +12,8 @@ import {
 const callbackRedirectUri = (providerKey) =>
   `${getBackendUrl()}/api/auth/${providerKey}/callback`;
 
+const redirectToLogin = (res) => res.redirect(`${getFrontendUrl()}/login`);
+
 const redirectToLoginError = (res) =>
   res.redirect(`${getFrontendUrl()}/login?oauth=error`);
 
@@ -55,6 +57,10 @@ const createCallbackHandler = (providerKey) => async (req, res) => {
     if (!verifyState(req, res, providerKey)) {
       console.error(`${providerKey} OAuth state validation failed`);
       return redirectToLoginError(res);
+    }
+
+    if (req.query.error === "access_denied") {
+      return redirectToLogin(res);
     }
 
     if (req.query.error || typeof req.query.code !== "string" || !req.query.code) {
