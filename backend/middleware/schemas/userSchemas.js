@@ -5,8 +5,9 @@ const preferenceArray = Joi.array().items(commonRules.trimmedString.max(60)).max
 
 export const updateProfileSchema = Joi.object({
   name: commonRules.trimmedString.min(2).max(100).optional(),
-  email: commonRules.cleanEmail.optional()
-}).or('name', 'email');
+  email: commonRules.cleanEmail.optional(),
+  bio: Joi.string().trim().allow('').max(280).optional()
+}).or('name', 'email', 'bio');
 
 export const updatePreferencesSchema = Joi.object({
   dietary_restrictions: preferenceArray,

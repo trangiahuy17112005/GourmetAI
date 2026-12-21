@@ -27,9 +27,9 @@ export const getProfile = async (req, res, next) => {
  */
 export const updateProfile = async (req, res, next) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, bio } = req.body;
 
-    const user = await User.update(req.user.id, { name, email });
+    const user = await User.update(req.user.id, { name, email, bio });
 
     res.json({
       success: true,

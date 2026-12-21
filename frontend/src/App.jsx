@@ -15,6 +15,10 @@ import RecipeDetail from './pages/RecipeDetail';
 import MealPlan from './pages/MealPlanner';
 import Pantry from './pages/Pantry';
 import ShoppingList from './pages/ShoppingList';
+import Community from './pages/Community';
+import CommunityPost from './pages/CommunityPost';
+import CookProfile from './pages/CookProfile';
+import Notifications from './pages/Notifications';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import RecipeGenerator from './pages/RecipeGenerator';
@@ -93,6 +97,38 @@ function App() {
             element={
               <ProtectedRoute>
                 <RecipeGenerator />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community"
+            element={
+              <ProtectedRoute>
+                <Community />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/posts/:id"
+            element={
+              <ProtectedRoute>
+                <CommunityPost />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/cooks/:id"
+            element={
+              <ProtectedRoute>
+                <CookProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
               </ProtectedRoute>
             }
           />
