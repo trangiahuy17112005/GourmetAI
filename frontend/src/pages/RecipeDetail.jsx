@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Clock, Users, ChefHat, ArrowLeft, Trash2, Calendar } from 'lucide-react';
+import { Clock, Users, ChefHat, ArrowLeft, Trash2, Calendar, Share2 } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ShareRecipeModal from '../components/community/ShareRecipeModal';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 
@@ -15,6 +16,7 @@ const RecipeDetail = () => {
     const [loading, setLoading] = useState(true);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+    const [shareModalOpen, setShareModalOpen] = useState(false);
 
     useEffect(() => {
         fetchRecipe();
@@ -108,12 +110,22 @@ const RecipeDetail = () => {
                                 <p className="text-gray-600 text-lg">{recipe.description}</p>
                             )}
                         </div>
-                        <button
-                            onClick={handleDelete}
-                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        >
-                            <Trash2 className="w-5 h-5" />
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                            <button
+                                onClick={() => setShareModalOpen(true)}
+                                className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg transition-colors"
+                            >
+                                <Share2 className="w-4 h-4" />
+                                Share to Community
+                            </button>
+                            <button
+                                onClick={handleDelete}
+                                className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                aria-label="Delete recipe"
+                            >
+                                <Trash2 className="w-5 h-5" />
+                            </button>
+                        </div>
                     </div>
 
                     {/* Tags */}
@@ -278,6 +290,18 @@ const RecipeDetail = () => {
                     await confirmDeleteRecipe();
                 }}
                 onClose={() => setConfirmDialogOpen(false)}
+            />
+
+            <ShareRecipeModal
+                isOpen={shareModalOpen}
+                onClose={() => setShareModalOpen(false)}
+                presetRecipeId={recipe.id}
+                recipes={[recipe]}
+                onShared={(postId) => {
+                    if (postId) {
+                        navigate(`/community/posts/${postId}`);
+                    }
+                }}
             />
         </div>
     );

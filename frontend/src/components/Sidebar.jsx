@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useState, useEffect, useRef } from 'react';
+import NotificationBell from './community/NotificationBell';
 
 
 import {
@@ -13,7 +14,8 @@ import {
     Settings,
     LogOut,
     ChevronDown,
-    UserCircle2
+    UserCircle2,
+    UsersRound
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -65,7 +67,9 @@ const Sidebar = () => {
                     </Link>
 
                     {user && (
-                        <div className="relative" ref={dropdownRef}>
+                        <div className="flex items-center gap-1">
+                            <NotificationBell />
+                            <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={() => setIsDropdownOpen((prev) => !prev)}
                                 className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
@@ -106,6 +110,7 @@ const Sidebar = () => {
                                     </div>
                                 </div>
                             )}
+                            </div>
                         </div>
                     )}
                 </div>
@@ -128,11 +133,17 @@ const Sidebar = () => {
                                 <SidebarNavLink to="/recipes" icon={<BookOpen className="h-5 w-5" />} label="Recipes" />
                                 <SidebarNavLink to="/meal-plan" icon={<CalendarCheck className="h-5 w-5" />} label="Meal Plan" />
                                 <SidebarNavLink to="/shopping-list" icon={<ShoppingBasket className="h-5 w-5" />} label="Shopping" />
+                                <SidebarNavLink to="/community" icon={<UsersRound className="h-5 w-5" />} label="Community" />
                             </>
                         )}
                     </div>
 
-                    <div className="relative" ref={dropdownRef}>
+                    <div className="space-y-2">
+                        <div className="flex items-center justify-between px-1">
+                            <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Community</span>
+                            <NotificationBell />
+                        </div>
+                        <div className="relative" ref={dropdownRef}>
                         <button
                             onClick={() => setIsDropdownOpen((prev) => !prev)}
                             className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-left hover:bg-gray-100 transition-colors"
@@ -168,6 +179,7 @@ const Sidebar = () => {
                                 </div>
                             </div>
                         )}
+                        </div>
                     </div>
                 </div>
             </aside>
