@@ -271,7 +271,7 @@ const Community = () => {
                                     {Number(total) || posts.length} {(Number(total) || posts.length) === 1 ? 'recipe' : 'recipes'}
                                     {activeTab === 'saved' ? ' saved' : activeTab === 'connections' ? ' from your connections' : ' shared'}
                                 </p>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                                     {posts.map((post) => (
                                         <PostCard
                                             key={post.id}
@@ -434,8 +434,8 @@ const CooksTab = () => {
 
     return (
         <div>
-            <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
-                <div className="flex flex-col lg:flex-row gap-3">
+            <div className="mb-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                <div className="flex flex-col gap-3 lg:flex-row">
                     <div className="flex-1 relative min-w-0">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
@@ -466,23 +466,26 @@ const CooksTab = () => {
                     </select>
                 </div>
 
-                <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Cook filters">
-                    {chips.map((chip) => (
-                        <button
-                            key={chip.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={view === chip.id}
-                            onClick={() => switchView(chip.id)}
-                            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                                view === chip.id
-                                    ? 'bg-orange-100 text-orange-700 border border-orange-200'
-                                    : 'bg-gray-50 text-gray-600 border border-gray-200 hover:bg-orange-50 hover:text-orange-700'
-                            }`}
-                        >
-                            {chip.label}
-                        </button>
-                    ))}
+                <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Browse cooks</span>
+                    <div className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Cook filters">
+                        {chips.map((chip) => (
+                            <button
+                                key={chip.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={view === chip.id}
+                                onClick={() => switchView(chip.id)}
+                                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-all ${
+                                    view === chip.id
+                                        ? 'bg-white text-orange-700 shadow-sm ring-1 ring-gray-200'
+                                        : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                            >
+                                {chip.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -516,7 +519,7 @@ const CooksTab = () => {
                         </div>
                     ) : (
                         <>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                                 {cooks.map((cook) => (
                                     <CookCard
                                         key={cook.id}
@@ -587,7 +590,7 @@ const CooksTab = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {(view === 'requests' ? requests : connected).map((item) => (
                                 <ConnectionListItem
                                     key={`${item.direction || 'connected'}-${item.connection_id}`}
@@ -613,7 +616,7 @@ const ConnectionListItem = ({ item, view, onRemoved }) => {
     const isIncoming = view === 'requests' && item.direction === 'incoming';
 
     return (
-        <div className="bg-white rounded-xl border border-gray-200 p-5 flex flex-col">
+        <div className="bg-white rounded-xl border border-gray-200 p-5 flex flex-col transition-all duration-200 hover:border-orange-200 hover:shadow-md">
             <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center font-semibold shrink-0">
                     {initial}

@@ -170,16 +170,18 @@ class Connection {
         row = updatedResult.rows[0];
       }
 
-      await Notification.create(
+      const notification = await Notification.create(
         requesterId,
         targetId,
         'connection_request',
         'user',
         requesterId,
-        client
+        client,
+        false
       );
 
       await client.query('COMMIT');
+      Notification.emit(notification);
 
       return {
         connection: {
@@ -237,18 +239,21 @@ class Connection {
       );
       const updated = updatedResult.rows[0];
 
+      let notification = null;
       if (action === 'accepted') {
-        await Notification.create(
+        notification = await Notification.create(
           viewerId,
           existing.requester_id,
           'connection_accepted',
           'user',
           viewerId,
-          client
+          client,
+          false
         );
       }
 
       await client.query('COMMIT');
+      Notification.emit(notification);
 
       return {
         connection: {

@@ -21,7 +21,8 @@ const TYPE_META = {
     post_comment: { icon: MessageCircle, color: 'text-blue-500 bg-blue-50', action: 'commented on your post' },
     comment_reply: { icon: Reply, color: 'text-purple-500 bg-purple-50', action: 'replied to your comment' },
     connection_request: { icon: UserPlus, color: 'text-orange-500 bg-orange-50', action: 'sent you a connection request' },
-    connection_accepted: { icon: UserCheck, color: 'text-green-600 bg-green-50', action: 'accepted your connection request' }
+    connection_accepted: { icon: UserCheck, color: 'text-green-600 bg-green-50', action: 'accepted your connection request' },
+    message: { icon: MessageCircle, color: 'text-orange-600 bg-orange-50', action: 'sent you a message' }
 };
 
 const Notifications = () => {
@@ -57,6 +58,11 @@ const Notifications = () => {
     }, [fetchNotifications]);
 
     const getTarget = (notification) => {
+        if (notification.type === 'message') {
+            return notification.entity_id
+                ? `/community/messages?conversationId=${encodeURIComponent(notification.entity_id)}`
+                : '/community/messages';
+        }
         if (notification.type === 'post_like' || notification.type === 'post_comment' || notification.type === 'comment_reply') {
             const postId = notification.post_preview?.id;
             return postId ? `/community/posts/${postId}` : '/community';

@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import express from "express";
+import http from "http";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -12,6 +13,9 @@ import mealPlanRoutes from './routes/mealPlans.js';
 import shoppingListRoutes from './routes/shoppingList.js';
 import communityRoutes from './routes/community.js';
 import notificationRoutes from './routes/notifications.js';
+import messageRoutes from './routes/messages.js';
+import { configureSocket } from './socket.js';
+import { setSocketInstance } from './socketState.js';
 import { requireJsonContentType } from "./middleware/security.js";
 import authRateLimit from "./middleware/authRateLimit.js";
 import path from "path";
@@ -55,6 +59,7 @@ const globalLimiter = rateLimit({
   max: 300,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.originalUrl === '/api/messages' || req.originalUrl.startsWith('/api/messages/'),
   message: { success: false, message: 'Too many requests, please try again later' }
 });
 
@@ -80,6 +85,7 @@ app.use('/api/meal-plans', mealPlanRoutes);
 app.use('/api/shopping-list', shoppingListRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/messages', messageRoutes);
 
 // Health check (used by Render)
 app.get('/api/health', (req, res) => {
@@ -130,7 +136,12 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5001;
 
-app.listen(PORT, () => {
+const httpServer = http.createServer(app);
+const io = configureSocket(httpServer, allowedOrigins);
+setSocketInstance(io);
+app.set('io', io);
+
+httpServer.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
   console.log(`API URL: http://localhost:${PORT}/api`);

@@ -89,6 +89,7 @@ const ConnectButton = ({ userId, userName, connection, onChange, size = 'md' }) 
     const focus = 'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed';
     const primary = `${base} inline-flex items-center justify-center gap-1.5 font-medium bg-orange-500 text-white hover:bg-orange-600 ${focus}`;
     const secondary = `${base} inline-flex items-center justify-center gap-1.5 font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 ${focus}`;
+    const connectedStyle = `${base} inline-flex items-center justify-center gap-1.5 font-medium border border-gray-200 bg-white text-gray-700 hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 ${focus}`;
     const softDanger = `${base} inline-flex items-center justify-center gap-1.5 font-medium border border-gray-300 bg-white text-gray-700 hover:border-red-200 hover:bg-red-50 hover:text-red-600 ${focus}`;
     const muted = `${base} inline-flex items-center justify-center gap-1.5 font-medium border border-gray-200 bg-gray-50 text-gray-500`;
 
@@ -104,7 +105,7 @@ const ConnectButton = ({ userId, userName, connection, onChange, size = 'md' }) 
                 }}
                 disabled={Boolean(loadingAction)}
                 title="Click to disconnect"
-                className={softDanger}
+                className={connectedStyle}
             >
                 {loadingAction === 'remove' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5 text-emerald-600" />}
                 Connected

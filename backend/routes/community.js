@@ -18,6 +18,7 @@ import * as communityController from '../controllers/communityController.js';
 import * as commentController from '../controllers/communityCommentController.js';
 import * as cookController from '../controllers/cookController.js';
 import * as connectionController from '../controllers/connectionController.js';
+import { blockUser, unblockUser } from '../controllers/messageController.js';
 
 const router = express.Router();
 
@@ -47,5 +48,7 @@ router.post('/cooks/:id/connect', uuidParam('id'), validateBody(connectRequestSc
 router.get('/connections', validateQuery(connectionsQuerySchema), connectionController.listConnections);
 router.patch('/connections/:id/respond', uuidParam('id'), validateBody(respondConnectionSchema), connectionController.respondToConnection);
 router.delete('/connections/:id', uuidParam('id'), connectionController.removeConnection);
+router.post('/cooks/:id/block', uuidParam('id'), blockUser);
+router.delete('/cooks/:id/block', uuidParam('id'), unblockUser);
 
 export default router;

@@ -1,331 +1,244 @@
-# GourmetAI - AI-Powered Recipe Generator
+# GourmetAI — AI-Powered Recipe Generator
 
-An intelligent recipe generation platform that helps you create delicious meals using AI, manage your pantry, plan meals, and generate shopping lists
+GourmetAI is a full-stack recipe and kitchen management web. Generate recipes from ingredients with Google Gemini, manage a pantry, plan weekly meals, build shopping lists, and connect with other home cooks and chat realtime with them.
 
-## Features
+---
 
-### AI Recipe Generation
-- Generate personalized recipes using Google Gemini AI
-- Use ingredients from your pantry or add custom ones
-- Filter by cuisine type, dietary restrictions, and cooking time
-- Get smart suggestions based on expiring ingredients
+## ✨ Features
 
-### Smart Pantry Management
-- Track all your ingredients with quantities and expiry dates
-- Get alerts for items running low or expiring soon
-- Categorize items for easy organization
-- Search and filter pantry items
+### 1. AI Recipe Generator
+- Generate recipes from ingredients using Google Gemini.
+- Choose cuisine, dietary restrictions, servings, and cooking time.
+- Get instructions, nutrition estimates, and cooking tips.
+- Use ingredients from your pantry or enter them manually.
 
-### Meal Planning
-- Plan your weekly meals with drag-and-drop interface
-- Organize meals by breakfast, lunch, and dinner
-- View meal plans in calendar format
-- Quick access to recipe details
+### 2. Smart Pantry
+- Track pantry ingredients and quantities.
+- See expiry information and reminders for ingredients nearing expiry.
 
-### Shopping List
-- Auto-generate shopping lists from meal plans
-- Add manual items with quantities
-- Mark items as purchased
-- Clear purchased items in bulk
+### 3. Weekly Meal Planner
+- Add recipes to a weekly calendar and organize planned meals.
+- Drag and drop recipes to arrange the plan.
 
-### Secure Authentication
-- JWT-based authentication with refresh tokens
-- Password reset via email
-- Secure password hashing with bcrypt
-- Rate limiting and CORS protection
+### 4. Shopping List
+- Generate a combined grocery list from planned meals.
+- Add items, update quantities, and mark items as purchased.
 
-### Modern UI/UX
-- Responsive design for all devices
-- Clean and intuitive interface
-- Real-time notifications
-- Dark mode support (coming soon)
+### 5. Community
+- Share recipes with other home cooks.
+- Connect with cooks, browse community posts, and save recipes.
 
-## Tech Stack
+### 6. Communication
+- Chat privately with connected home cooks.
+- See typing indicators and receive new-message notifications in real time.
+- Socket.IO provides live chat updates.
 
-### Backend
-- **Node.js** + **Express.js** - Server framework
-- **PostgreSQL** - Database (Neon Cloud)
-- **JWT** - Authentication
-- **Google Gemini AI** - Recipe generation
-- **Nodemailer** - Email service
-- **Jest** - Testing framework
+### 7. Secure by design
+- Helmet sets HTTP security headers.
+- CORS allows requests only from configured frontend origins.
+- JWT access and refresh token sessions.
+- Passwords are hashed with bcrypt.
+- Optional Google and GitHub sign-in.
+- Password reset and protected user data.
 
-### Frontend
-- **React 19** - UI library
-- **Vite** - Build tool
-- **TailwindCSS** - Styling
-- **React Router** - Navigation
-- **Axios** - HTTP client
-- **React Hot Toast** - Notifications
 
-## Project Structure
+---
+
+## 🛠️ Tech Stack
+
+### **Frontend**
+
+- **Framework**: React 19 + Vite 7
+- **Language**: JavaScript (ES modules)
+- **Styling**: Tailwind CSS 4, Lucide React
+- **Routing & UI**: React Router 7, React Hot Toast
+- **API & Realtime**: Axios, Socket.IO Client
+
+### **Backend**
+
+- **Framework**: Node.js + Express 5
+- **Language**: JavaScript (ES modules)
+- **Database**: PostgreSQL
+- **AI Integration**: Google Gemini (`@google/genai`)
+- **Security & Auth**: Helmet, CORS, rate limiting, JWT, bcryptjs, Google/GitHub OAuth
+- **Media & Communication**: Socket.IO
+- **Email**: Gmail API, Nodemailer SMTP fallback
+
+---
+
+## 📁 Repository Structure
 
 ```text
 Recipe-Generator/
-├── backend/
-│   ├── __tests__/
-│   ├── config/
-│   │   ├── db.js
-│   │   └── schema.sql
-│   ├── controllers/
-│   │   ├── authController.js
-│   │   ├── mealPlanController.js
-│   │   ├── pantryController.js
-│   │   ├── recipeController.js
-│   │   ├── shoppingListController.js
-│   │   └── userController.js
-│   ├── middleware/
-│   │   ├── schemas/
-│   │   │   ├── authSchemas.js
-│   │   │   └── userSchemas.js
-│   │   ├── auth.js
-│   │   ├── security.js
-│   │   └── validate.js
-│   ├── migrations/
-│   │   └── add_reset_token.sql
-│   ├── models/
-│   │   ├── MealPlan.js
-│   │   ├── PantryItem.js
-│   │   ├── Recipe.js
-│   │   ├── RefreshToken.js
-│   │   ├── ShoppingList.js
-│   │   ├── User.js
-│   │   └── UserPreference.js
-│   ├── routes/
-│   │   ├── auth.js
-│   │   ├── mealPlans.js
-│   │   ├── pantry.js
-│   │   ├── recipes.js
-│   │   ├── shoppingList.js
-│   │   └── user.js
-│   ├── utils/
-│   │   ├── email.js
-│   │   └── gemini.js
-│   ├── jest.config.js
-│   ├── migrate.js
-│   ├── run-migration.js
-│   ├── seed.js
-│   ├── server.js
-│   └── test-email.js
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   ├── ConfirmDialog.jsx
-│   │   │   ├── Pagination.jsx
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   └── Sidebar.jsx
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx
-│   │   ├── pages/
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── ForgotPassword.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── MealPlanner.jsx
-│   │   │   ├── MyRecipes.jsx
-│   │   │   ├── Pantry.jsx
-│   │   │   ├── RecipeDetail.jsx
-│   │   │   ├── RecipeGenerator.jsx
-│   │   │   ├── ResetPassword.jsx
-│   │   │   ├── Setting.jsx
-│   │   │   ├── ShoppingList.jsx
-│   │   │   └── Signup.jsx
-│   │   ├── services/
-│   │   │   └── api.js
-│   │   ├── App.css
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── eslint.config.js
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-├── LICENSE
-├── package.json
-└── README.md
+├── backend/                       # Node.js / Express REST API Server
+│   ├── config/                    # Database (PostgreSQL) & application configurations
+│   ├── controllers/               # API request handlers
+│   ├── middleware/                # Auth, validation & security middlewares
+│   │   └── schemas/               # Request validation schemas
+│   ├── migrations/                # SQL schemas & incremental migrations
+│   ├── models/                    # Database access & domain models
+│   ├── routes/                    # Express API route definitions
+│   ├── services/                  # Business logic & external integrations
+│   │   ├── auth/                  # Authentication & token services
+│   │   ├── email/                 # Email delivery services
+│   │   └── oauth/                 # Google & GitHub OAuth services
+│   ├── utils/                     # AI (Gemini), pantry & shared utilities
+│   ├── migrate.js                 # Base database schema migration script
+│   ├── server.js                  # Express & HTTP server entry point
+│   ├── socket.js                  # Socket.IO server configuration
+│   └── socketState.js             # Shared Socket.IO instance state
+├── frontend/                      # React 19 + Vite Client Application
+│   ├── public/                    # Static public assets
+│   └── src/
+│       ├── components/            # Reusable UI components
+│       ├── context/               # Authentication Context provider
+│       ├── data/                  # Landing-page sample data
+│       ├── hooks/                 # Custom React hooks
+│       ├── pages/                 # Application views & page components
+│       ├── services/              # Axios API, community & Socket.IO clients
+│       ├── utils/                 # Frontend helper utilities
+│       ├── App.jsx                # Application Router & Context tree
+│       └── main.jsx               # Client entry point                 # Root workspace scripts
+└── README.md                      # Technical project documentation
 ```
 
-## Prerequisites
+---
 
-Before you begin, ensure you have:
+## 📋 Prerequisites
 
-- **Node.js** (v18 or higher)
-- **PostgreSQL** (v14 or higher) or Neon Cloud account
-- **Gmail account** (for email functionality)
-- **Google Gemini API key** (free tier available)
+- **Node.js** 20.19 or later
+- **npm**
+- **PostgreSQL** database
+- **Google Gemini API key** for AI recipe generation
 
-## Quick Start
+---
 
-### 1. Clone the Repository
+## 🚀 Getting Started
+
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/yourusername/gourmetai.git
-cd gourmetai/Recipe-Generator
+git clone https://github.com/HUYTG17/Recipe-Generator.git
+cd Recipe-Generator
 ```
 
-### 2. Backend Setup
+### 2. Install dependencies
 
 ```bash
-cd backend
-
-# Install dependencies
-npm install
-
-# Copy environment file
-cp .env.example .env
-
-# Edit .env with your credentials
-# - Add your DATABASE_URL or DB_* variables
-# - Add your JWT_SECRET (generate with: node -e "console.log(require('crypto').hex'))")
-# - Add your GEMINI_API_KEY
-# - 
-
-# Run database migrations
-npm run migrate
-
-# Seed common pantry items (optional)
-npm run seed
-
-# Start development server
-npm run dev
+npm install --prefix backend
+npm install --prefix frontend
 ```
 
-Backend will run on `http://localhost:5001`
+### 3. Configure environment variables
 
-### 3. Frontend Setup
+Create environment files from the examples.
+
+**PowerShell (Windows):**
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
+```
+
+**Bash (macOS/Linux):**
 
 ```bash
-cd ../frontend
-
-# Install dependencies
-npm install
-
-# Copy environment file
-cp .env.example .env
-
-# Start development server
-npm run dev
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Frontend will run on `http://localhost:5173`
+## Environment Configuration
 
-### 4. Access the sting
+Create separate `.env` files inside `backend/` and `frontend/` based on the configurations below.
 
-### Run Backend Tests
+### Backend (`backend/.env`)
+
+```env
+# Server Configuration
+PORT=5001
+NODE_ENV=development
+
+BACKEND_URL=http://localhost:5001
+
+DATABASE_URL=postgresql://your_user:your_password@your_host.neon.tech/your_database?sslmode=require
+
+JWT_SECRET=your_jwt_secret_key_here_minimum_32_characters
+
+GEMINI_API_KEY=your_gemini_api_key_here
+
+GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GMAIL_REFRESH_TOKEN=your_gmail_refresh_token
+GMAIL_USER=your_email@gmail.com
+
+GITHUB_CLIENT_ID=your_github_client_id
+GITHUB_CLIENT_SECRET=your_github_client_secret
+
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your_email@gmail.com
+EMAIL_PASSWORD=your_16_character_app_password
+EMAIL_FROM=GourmetAI <your_email@gmail.com>
+
+# Frontend URL & CORS
+FRONTEND_URL=http://localhost:5173
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174
+```
+
+### 4. Create the database schema
+
+Ensure PostgreSQL is running and `DATABASE_URL` is configured, then run from the `backend` directory:
 
 ```bash
 cd backend
-npm test
+node migrate.js
+npm run migrate:community
+npm run migrate:phase2
+npm run migrate:phase2:realtime
+npm run migrate:presence
 ```
 
-### Run Manual Tests
+These commands create the base schema and apply the community, messaging, realtime, and presence migrations.
 
-Follow the comprehensive testing checklist in [docs/TESTING_CHECKLIST.md](./docs/TESTING_CHECKLIST.md)
+### 5. Start the application
 
-## Database Setup
+Run the backend in one terminal:
 
-### Option 1: Local PostgreSQL
+```bash
+cd backend
+npm run dev
+```
 
-1. Install PostgreSQL
-2. Create database: `createdb gourmetai`
-3. Update `.env` with local DB credentials
-4. Run migrations: `npm run migrate`
+Run the frontend in another terminal:
 
-### Option 2: Neon Cloud (Recommended)
+```bash
+cd frontend
+npm run dev
+```
 
-1. Sign up at [neon.tech](https://neon.tech)
-2. Create a new project
-3. Copy the connection string
-4. Update `DATABASE_URL` in `.env`
-5. Run migrations: `npm run migrate`
+The backend defaults to `http://localhost:5001`; Vite prints the frontend URL when it starts (typically `http://localhost:5173`).
 
-## Security Features
+---
 
-- **Password Hashing**: bcrypt with salt rounds
-- **JWT Authentication**: Access + Refresh token pattern
-- **Rate Limiting**: Prevents brute force attacks
-- **CORS Protection**: Whitelist allowed origins
-- **XSS Protection**: Input sanitization
-- **SQL Injection Prevention**: Parameterized queries
-- **Helmet.js**: Security headers
-- **Environment Variables**: Sensitive data protection
+## 🧪 Scripts
 
-## Email Configuration
+### Backend (`backend/`)
 
-For password reset functionality, you need to configure email service.
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the development server with Nodemon |
+| `npm start` | Start the production server |
+| `npm test` | Run backend tests with Vitest |
+| `npm run seed:community` | Seed community sample data |
 
-### Gmail Setup (Recommended for Development)
+### Frontend (`frontend/`)
 
-1. Enable 2-Factor Authentication on your Gmail account
-2. Generate App Password: https://myaccount.google.com/apppasswords
-3. Update `.env` with your Gmail credentials
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Create a production build |
+| `npm run preview` | Preview the production build |
+| `npm run lint` | Run ESLint |
 
-See [docs/EMAIL_SETUP.md](./docs/EMAIL_SETUP.md) for detailed instructions.
+---
 
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login user
-- `POST /api/auth/logout` - Logout user
-- `POST /api/auth/refresh` - Refresh access token
-- `POST /api/auth/reset-password` - Request password reset
-- `POST /api/auth/reset-password/confirm` - Confirm password reset
-- `GET /api/auth/me` - Get current user
-
-### Recipes
-- `GET /api/recipes` - Get all recipes
-- `GET /api/recipes/:id` - Get recipe by ID
-- `POST /api/recipes` - Save recipe
-- `PUT /api/recipes/:id` - Update recipe
-- `DELETE /api/recipes/:id` - Delete recipe
-- `POST /api/recipes/generate` - Generate recipe with AI
-- `GET /api/recipes/recent` - Get recent recipes
-- `GET /api/recipes/stats` - Get recipe statistics
-
-### Pantry
-- `GET /api/pantry` - Get all pantry items
-- `POST /api/pantry` - Add pantry item
-- `PUT /api/pantry/:id` - Update pantry item
-- `DELETE /api/pantry/:id` - Delete pantry item
-- `GET /api/pantry/expiring` - Get expiring items
-- `GET /api/pantry/stats` - Get pantry statistics
-
-### Meal Plans
-- `GET /api/meal-plans` - Get meal plans
-- `POST /api/meal-plans` - Add meal to plan
-- `PUT /api/meal-plans/:id` - Update meal plan
-- `DELETE /api/meal-plans/:id` - Delete meal plan
-
-### Shopping List
-- `GET /api/shopping-list` - Get shopping list
-- `POST /api/shopping-list` - Add item to list
-- `PUT /api/shopping-list/:id` - Update item
-- `DELETE /api/shopping-list/:id` - Delete item
-- `POST /api/shopping-list/generate` - Generate from meal plan
-
-See [API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md) for detailed API reference.
-
-## Contributing
-
-Contributions are welcome! Please follow these steps:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazinTrần Gia Huy`
-3. Commit your changes: `git commit -m 'Add amazing feature'`
-4. Push to the branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
-
-
-## Project Status
-
-This project is actively maintained and in development. Current version: **1.0.0**
-
-## Author
-
-- **Name**: Tran Gia Huy
-- **Username**: HUYTG17
-- **GitHub**: https://github.com/HUYTG17
-
-Made with care by Tran Gia Huy

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ChefHat, Lock, Pencil, UsersRound } from 'lucide-react';
+import { ArrowLeft, ChefHat, Lock, Pencil, UsersRound, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Sidebar from '../components/Sidebar';
 import PostCard from '../components/community/PostCard';
@@ -192,18 +192,29 @@ const CookProfile = () => {
                                 <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-600">
                                     <span className="inline-flex items-center gap-1.5">
                                         <ChefHat className="w-4 h-4 text-orange-500" />
-                                        <span className="font-semibold text-gray-900">{Number(stats.posts_count) || 0}</span> recipes
+                                        <span className="font-semibold text-gray-900">{Number(stats.posts_count) || 0}</span>{' '}
+                                        {(Number(stats.posts_count) || 0) === 1 ? 'recipe' : 'recipes'}
                                     </span>
                                     <span className="inline-flex items-center gap-1.5">
                                         <UsersRound className="w-4 h-4 text-orange-500" />
-                                        <span className="font-semibold text-gray-900">{Number(stats.connections_count) || 0}</span> connections
+                                        <span className="font-semibold text-gray-900">{Number(stats.connections_count) || 0}</span>{' '}
+                                        {(Number(stats.connections_count) || 0) === 1 ? 'connection' : 'connections'}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
                         {!isSelf && cook.id && (
-                            <div className="shrink-0">
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                {connection.status === 'accepted' && (
+                                    <Link
+                                        to="/community/messages"
+                                        className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+                                    >
+                                        <MessageCircle className="h-4 w-4" />
+                                        Message
+                                    </Link>
+                                )}
                                 <ConnectButton
                                     userId={cook.id}
                                     userName={cook.name}

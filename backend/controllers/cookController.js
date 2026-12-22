@@ -50,7 +50,15 @@ export const listCooks = async (req, res, next) => {
       `SELECT u.id, u.name, u.bio,
               (SELECT COUNT(*)::int FROM community_posts p
                WHERE p.user_id = u.id AND p.status = 'published' AND p.deleted_at IS NULL
-                 AND p.visibility = 'public') AS posts_count,
+                 AND (
+                   p.visibility = 'public'
+                   OR EXISTS (
+                     SELECT 1 FROM connections visible_connection
+                     WHERE visible_connection.status = 'accepted'
+                       AND ((visible_connection.requester_id = $1 AND visible_connection.recipient_id = u.id)
+                         OR (visible_connection.requester_id = u.id AND visible_connection.recipient_id = $1))
+                   )
+                 )) AS posts_count,
               (SELECT COUNT(*)::int FROM connections c
                WHERE c.status = 'accepted' AND (c.requester_id = u.id OR c.recipient_id = u.id)) AS connections_count
        FROM users u

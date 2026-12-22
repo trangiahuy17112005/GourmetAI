@@ -2,15 +2,17 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
 import { useState, useEffect, useRef } from 'react';
 import NotificationBell from './community/NotificationBell';
+import UnreadMessagesBadge from './community/UnreadMessagesBadge';
 
 
 import {
     LayoutDashboard,
     PackageOpen,
-    Sparkles,
+    ChefHat,
     BookOpen,
     CalendarCheck,
     ShoppingBasket,
+    MessageCircle,
     Settings,
     LogOut,
     ChevronDown,
@@ -62,7 +64,7 @@ const Sidebar = () => {
         <>
             <nav className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur md:hidden">
                 <div className="flex h-20 items-center justify-between px-4 sm:px-6">
-                    <Link to="/dashboard" className="flex items-center">
+                    <Link to="/landing" className="flex items-center" aria-label="Go to GourmetAI landing page">
                         <img src="/GourmetAI.png" alt="GourmetAI" className="h-14 w-auto object-contain" />
                     </Link>
 
@@ -118,7 +120,7 @@ const Sidebar = () => {
 
             <aside className="fixed left-0 top-0 z-40 hidden h-screen w-80 flex-col border-r border-gray-200 bg-white md:flex">
                 <div className="flex h-28 items-center px-6 border-b border-gray-100">
-                    <Link to="/dashboard" className="block w-full">
+                    <Link to="/landing" className="block w-full" aria-label="Go to GourmetAI landing page">
                         <img src="/GourmetAI.png" alt="GourmetAI" className="h-20 w-auto max-w-full object-contain" />
                     </Link>
                 </div>
@@ -129,19 +131,27 @@ const Sidebar = () => {
                             <>
                                 <SidebarNavLink to="/dashboard" icon={<LayoutDashboard className="h-5 w-5" />} label="Dashboard" />
                                 <SidebarNavLink to="/pantry" icon={<PackageOpen className="h-5 w-5" />} label="Pantry" />
-                                <SidebarNavLink to="/generate" icon={<Sparkles className="h-5 w-5" />} label="Generate" />
+                                <SidebarNavLink to="/generate" icon={<ChefHat className="h-5 w-5" />} label="Generate" />
                                 <SidebarNavLink to="/recipes" icon={<BookOpen className="h-5 w-5" />} label="Recipes" />
                                 <SidebarNavLink to="/meal-plan" icon={<CalendarCheck className="h-5 w-5" />} label="Meal Plan" />
                                 <SidebarNavLink to="/shopping-list" icon={<ShoppingBasket className="h-5 w-5" />} label="Shopping" />
-                                <SidebarNavLink to="/community" icon={<UsersRound className="h-5 w-5" />} label="Community" />
+                                <SidebarNavLink to="/community" end icon={<UsersRound className="h-5 w-5" />} label="Community" />
+                                <SidebarNavLink
+                                    to="/community/messages"
+                                    icon={<MessageCircle className="h-5 w-5" />}
+                                    label="Messages"
+                                    badge={<UnreadMessagesBadge />}
+                                />
                             </>
                         )}
                     </div>
 
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between px-1">
-                            <span className="text-xs font-medium uppercase tracking-wide text-gray-500">Community</span>
-                            <NotificationBell />
+                    <div className="space-y-3 pb-2">
+                        <div className="flex min-h-10 items-center justify-between px-1">
+                            <span className="text-xs font-semibold uppercase leading-none tracking-wide text-gray-500">Community</span>
+                            <div className="flex h-9 w-9 items-center justify-center">
+                                <NotificationBell />
+                            </div>
                         </div>
                         <div className="relative" ref={dropdownRef}>
                         <button
@@ -187,16 +197,18 @@ const Sidebar = () => {
     );
 };
 
-const SidebarNavLink = ({ to, icon, label }) => {
+const SidebarNavLink = ({ to, icon, label, end = false, badge = null }) => {
     return (
         <NavLink
             to={to}
+            end={end}
             className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${isActive
                 ? 'bg-orange-100 text-orange-700'
                 : 'text-gray-700 hover:bg-orange-50 hover:text-orange-700'}`}
         >
             {icon}
             <span>{label}</span>
+        {badge}
         </NavLink>
     );
 };

@@ -1,4 +1,5 @@
 import db from '../config/db.js';
+import { getSocketInstance } from '../socketState.js';
 
 // Hide notifications whose actor or target no longer exists.
 const NOTIFICATION_VISIBLE = `(
@@ -41,7 +42,7 @@ class Notification {
    * Create an in-app notification. Self-actions never create notifications.
    * Accepts an optional pg client to participate in caller's transaction.
    */
-  static async create(actorId, recipientId, type, entityType, entityId, client = db) {
+  static async create(actorId, recipientId, type, entityType, entityId, client = db, shouldEmit = true) {
     if (!recipientId || !actorId || actorId === recipientId) {
       return null;
     }
@@ -53,7 +54,14 @@ class Notification {
       [recipientId, actorId, type, entityType, entityId]
     );
 
-    return result.rows[0];
+    const notification = result.rows[0];
+    if (shouldEmit) this.emit(notification);
+    return notification;
+  }
+
+  static emit(notification) {
+    if (!notification) return;
+    getSocketInstance()?.to(`user:${notification.user_id}`).emit('notification:new', notification);
   }
 
   static async listByUser(userId, { unread = false, page = 1, limit = 20 } = {}) {

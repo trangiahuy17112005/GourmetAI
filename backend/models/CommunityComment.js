@@ -122,11 +122,9 @@ class CommunityComment {
         [postId]
       );
 
-      if (parent) {
-        await Notification.create(userId, parent.user_id, 'comment_reply', 'post', postId, client);
-      } else {
-        await Notification.create(userId, post.user_id, 'post_comment', 'post', postId, client);
-      }
+      const notification = parent
+        ? await Notification.create(userId, parent.user_id, 'comment_reply', 'post', postId, client, false)
+        : await Notification.create(userId, post.user_id, 'post_comment', 'post', postId, client, false);
 
       const authorResult = await client.query(
         'SELECT id, name FROM users WHERE id = $1',
@@ -135,6 +133,7 @@ class CommunityComment {
       const author = authorResult.rows[0] || { id: userId, name: '' };
 
       await client.query('COMMIT');
+      Notification.emit(notification);
 
       return {
         comment: {

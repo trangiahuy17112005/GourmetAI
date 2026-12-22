@@ -1,5 +1,15 @@
 import api from './api';
 
+let communitySyncChannel;
+
+const getCommunitySyncChannel = () => {
+    if (typeof BroadcastChannel === 'undefined') return null;
+    if (!communitySyncChannel) {
+        communitySyncChannel = new BroadcastChannel('gourmetai-community-sync');
+    }
+    return communitySyncChannel;
+};
+
 export const communityApi = {
     getFeed: (params) => api.get('/community/feed', { params }),
     createPost: (data) => api.post('/community/posts', data),
@@ -22,11 +32,31 @@ export const communityApi = {
     getNotifications: (params) => api.get('/notifications', { params }),
     getUnreadCount: () => api.get('/notifications/unread-count'),
     markNotificationRead: (id) => api.post(`/notifications/${id}/read`, {}),
-    markAllNotificationsRead: () => api.post('/notifications/read-all', {})
+    markAllNotificationsRead: () => api.post('/notifications/read-all', {}),
+    getConversations: () => api.get('/messages/conversations'),
+    getMessages: (conversationId, params) => api.get(`/messages/${conversationId}`, { params }),
+    sendMessage: (userId, body) => api.post(`/messages/${userId}`, { body }),
+    markMessagesRead: (conversationId) => api.post(`/messages/${conversationId}/read`, {}),
+    blockCook: (id) => api.post(`/community/cooks/${id}/block`, {}),
+    unblockCook: (id) => api.delete(`/community/cooks/${id}/block`)
 };
 
 export const notifyBellRefresh = () => {
     window.dispatchEvent(new Event('notifications:refresh'));
+    getCommunitySyncChannel()?.postMessage({ type: 'notifications:refresh' });
+};
+
+export const notifyMessagesRefresh = () => {
+    window.dispatchEvent(new Event('messages:refresh'));
+    getCommunitySyncChannel()?.postMessage({ type: 'messages:refresh' });
+};
+
+export const subscribeCommunitySync = (listener) => {
+    const channel = getCommunitySyncChannel();
+    if (!channel) return () => {};
+    const handleMessage = (event) => listener(event.data?.type);
+    channel.addEventListener('message', handleMessage);
+    return () => channel.removeEventListener('message', handleMessage);
 };
 
 export default communityApi;

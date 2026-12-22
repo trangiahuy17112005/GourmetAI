@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
-import communityApi from '../../services/communityService';
+import communityApi, { subscribeCommunitySync } from '../../services/communityService';
+import { getSocket } from '../../services/socket';
 
 const NotificationBell = () => {
     const navigate = useNavigate();
@@ -21,15 +22,23 @@ const NotificationBell = () => {
 
         const handleRefresh = () => fetchCount();
         const handleFocus = () => fetchCount();
+        const socket = getSocket();
+        const handleNotification = () => fetchCount();
+        const unsubscribeSync = subscribeCommunitySync((type) => {
+            if (type === 'notifications:refresh') fetchCount();
+        });
         window.addEventListener('notifications:refresh', handleRefresh);
         window.addEventListener('focus', handleFocus);
+        socket.on('notification:new', handleNotification);
         const timer = window.setInterval(fetchCount, 60000);
 
         return () => {
             window.clearTimeout(initialTimer);
             window.removeEventListener('notifications:refresh', handleRefresh);
             window.removeEventListener('focus', handleFocus);
+            socket.off('notification:new', handleNotification);
             window.clearInterval(timer);
+            unsubscribeSync();
         };
     }, [fetchCount]);
 
@@ -37,7 +46,7 @@ const NotificationBell = () => {
         <button
             type="button"
             onClick={() => navigate('/community/notifications')}
-            className="relative p-2 rounded-xl text-gray-600 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-gray-600 transition-colors hover:bg-orange-50 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
             title="Notifications"
         >

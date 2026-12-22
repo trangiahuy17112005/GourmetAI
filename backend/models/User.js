@@ -62,6 +62,29 @@ class User {
   }
 
   /**
+   * Record an active-session heartbeat at most once every two minutes.
+   */
+  static async recordPresenceHeartbeat(id) {
+    const updated = await db.query(
+      `UPDATE users
+       SET last_seen_at = NOW()
+       WHERE id = $1
+         AND (last_seen_at IS NULL OR last_seen_at <= NOW() - INTERVAL '2 minutes')
+       RETURNING last_seen_at`,
+      [id],
+    );
+
+    if (updated.rows[0]) return updated.rows[0];
+
+    const current = await db.query(
+      'SELECT last_seen_at FROM users WHERE id = $1',
+      [id],
+    );
+
+    return current.rows[0] || null;
+  }
+
+  /**
    * Update user
    */
   static async update(id, updates) {

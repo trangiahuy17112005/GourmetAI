@@ -327,9 +327,18 @@ class CommunityPost {
           [postId]
         );
 
-        await Notification.create(viewerId, post.user_id, 'post_like', 'post', postId, client);
+        const notification = await Notification.create(
+          viewerId,
+          post.user_id,
+          'post_like',
+          'post',
+          postId,
+          client,
+          false
+        );
 
         await client.query('COMMIT');
+        Notification.emit(notification);
         return { liked: true, likes_count: Number(countResult.rows[0].likes_count) };
       }
 
