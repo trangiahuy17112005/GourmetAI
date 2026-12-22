@@ -1,9 +1,10 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
 
 // Pages
-import Dashboard from './pages/Dashboard';
+import HomeRoute from './pages/HomeRoute';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
@@ -15,22 +16,34 @@ import RecipeDetail from './pages/RecipeDetail';
 import MealPlan from './pages/MealPlanner';
 import Pantry from './pages/Pantry';
 import ShoppingList from './pages/ShoppingList';
+<<<<<<< Updated upstream
+=======
+import Community from './pages/Community';
+import CommunityPost from './pages/CommunityPost';
+import CookProfile from './pages/CookProfile';
+import Notifications from './pages/Notifications';
+import Messages from './pages/Messages';
+import ChatWidget from './components/community/ChatWidget';
+>>>>>>> Stashed changes
 import ProtectedRoute from './components/ProtectedRoute';
 
 import RecipeGenerator from './pages/RecipeGenerator';
+
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function App() {
   return (
     <AuthProvider>
       <Router>
         <Routes>
-          {/* Main Routes */}
+          {/* Main Route: landing for guests, Dashboard for signed-in users */}
+          <Route path="/" element={<HomeRoute />} />
           <Route
-            path="/"
+            path="/landing"
             element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
+              <Suspense fallback={<div className="min-h-screen bg-[#FFFBF5]" />}>
+                <LandingPage />
+              </Suspense>
             }
           />
 
@@ -96,9 +109,54 @@ function App() {
               </ProtectedRoute>
             }
           />
+<<<<<<< Updated upstream
+=======
+          <Route
+            path="/community"
+            element={
+              <ProtectedRoute>
+                <Community />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/posts/:id"
+            element={
+              <ProtectedRoute>
+                <CommunityPost />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/cooks/:id"
+            element={
+              <ProtectedRoute>
+                <CookProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/community/messages"
+            element={
+              <ProtectedRoute>
+                <Messages />
+              </ProtectedRoute>
+            }
+          />
+>>>>>>> Stashed changes
           {/* Default redirect - must be last */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+
+        <ChatWidget />
 
         {/* Toast Notifications */}
         <Toaster

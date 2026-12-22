@@ -13,6 +13,7 @@ import {
 router.use(authMiddleware);
 
 // User profile management routes
+router.post("/presence/heartbeat", userController.presenceHeartbeat);
 router.get("/profile", userController.getProfile);
 router.put("/profile", validateBody(updateProfileSchema), userController.updateProfile);
 router.put("/preferences", validateBody(updatePreferencesSchema), userController.updatePreferences);

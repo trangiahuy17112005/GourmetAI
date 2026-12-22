@@ -21,10 +21,56 @@ const refreshClient = axios.create({
     },
 });
 
+const decodeJwtExpiry = (token) => {
+    try {
+        const payload = token.split('.')[1];
+        const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const decoded = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')));
+        return decoded.exp ? decoded.exp * 1000 : null;
+    } catch {
+        return null;
+    }
+};
+
+const refreshAccessToken = async () => {
+    if (!refreshRequest) {
+        refreshRequest = refreshClient.post('/auth/refresh', {}).then((response) => {
+            const nextToken = response.data?.data?.token;
+            const nextUser = response.data?.data?.user;
+            if (!nextToken) throw new Error('No refreshed token returned');
+
+            localStorage.setItem('token', nextToken);
+            if (nextUser) localStorage.setItem('user', JSON.stringify(nextUser));
+            return nextToken;
+        }).finally(() => {
+            refreshRequest = null;
+        });
+    }
+    return refreshRequest;
+};
+
 // Request interceptor to add auth token
 api.interceptors.request.use(
-    (config) => {
-        const token = localStorage.getItem('token');
+    async (config) => {
+        const isAuthEndpoint = config.url?.includes('/auth/login') ||
+            config.url?.includes('/auth/signup') ||
+            config.url?.includes('/auth/refresh') ||
+            config.url?.includes('/auth/oauth/exchange');
+        if (isAuthEndpoint) return config;
+
+        let token = localStorage.getItem('token');
+        const expiry = token ? decodeJwtExpiry(token) : null;
+        if (!token || (expiry !== null && expiry - Date.now() < 30 * 1000)) {
+            try {
+                token = await refreshAccessToken();
+            } catch (refreshError) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+                throw refreshError;
+            }
+        }
+
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
@@ -55,23 +101,7 @@ api.interceptors.response.use(
             originalRequest._retry = true;
 
             try {
-                if (!refreshRequest) {
-                    refreshRequest = refreshClient.post('/auth/refresh', {});
-                }
-
-                const refreshResponse = await refreshRequest;
-                const nextToken = refreshResponse.data?.data?.token;
-                const nextUser = refreshResponse.data?.data?.user;
-
-                if (!nextToken) {
-                    throw new Error('No refreshed token returned');
-                }
-
-                localStorage.setItem('token', nextToken);
-                if (nextUser) {
-                    localStorage.setItem('user', JSON.stringify(nextUser));
-                }
-
+                const nextToken = await refreshAccessToken();
                 originalRequest.headers.Authorization = `Bearer ${nextToken}`;
                 return api(originalRequest);
             } catch (refreshError) {
@@ -79,8 +109,6 @@ api.interceptors.response.use(
                 localStorage.removeItem('user');
                 window.location.href = '/login';
                 return Promise.reject(refreshError);
-            } finally {
-                refreshRequest = null;
             }
         }
 

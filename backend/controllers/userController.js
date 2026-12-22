@@ -22,6 +22,25 @@ export const getProfile = async (req, res, next) => {
   }
 };
 
+export const presenceHeartbeat = async (req, res, next) => {
+  try {
+    const presence = await User.recordPresenceHeartbeat(req.user.id);
+    if (!presence) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: { last_seen_at: presence.last_seen_at },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 /**
  * Update user profile information
  */
