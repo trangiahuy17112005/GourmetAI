@@ -228,8 +228,6 @@ The backend defaults to `http://localhost:5001`; Vite prints the frontend URL wh
 |---|---|
 | `npm run dev` | Start the development server with Nodemon |
 | `npm start` | Start the production server |
-| `npm test` | Run backend tests with Vitest |
-| `npm run seed:community` | Seed community sample data |
 
 ### Frontend (`frontend/`)
 
