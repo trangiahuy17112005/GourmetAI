@@ -54,7 +54,7 @@ class User {
    */
   static async findById(id) {
     const result = await db.query(
-      "SELECT id, email, name, created_at, updated_at FROM users WHERE id = $1",
+      "SELECT id, email, name, bio, created_at, updated_at FROM users WHERE id = $1",
       [id],
     );
 
@@ -88,15 +88,16 @@ class User {
    * Update user
    */
   static async update(id, updates) {
-    const { name, email } = updates;
+    const { name, email, bio } = updates;
 
     const result = await db.query(
       `UPDATE users
 			 SET name = COALESCE($1, name),
-				 email = COALESCE($2, email)
-			 WHERE id = $3
-			 RETURNING id, email, name, updated_at`,
-      [name, email, id],
+				 email = COALESCE($2, email),
+				 bio = COALESCE($3, bio)
+			 WHERE id = $4
+			 RETURNING id, email, name, bio, updated_at`,
+      [name, email, bio, id],
     );
 
     return result.rows[0];

@@ -6,16 +6,12 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-<<<<<<< Updated upstream
-    "test": "vitest run"
-=======
     "test": "vitest run",
     "migrate:community": "node migrate-community.js",
     "migrate:phase2": "node migrate-phase2.js",
     "migrate:phase2:realtime": "node migrate-phase2-realtime.js",
     "migrate:presence": "node migrate-presence.js",
     "seed:community": "node seed-community.js"
->>>>>>> Stashed changes
   },
   "keywords": [],
   "author": "",

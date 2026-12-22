@@ -166,9 +166,6 @@ CREATE TRIGGER update_meal_plans_updated_at BEFORE UPDATE ON meal_plans
 DROP TRIGGER IF EXISTS update_shopping_list_items_updated_at ON shopping_list_items;
 CREATE TRIGGER update_shopping_list_items_updated_at BEFORE UPDATE ON shopping_list_items
 	FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-<<<<<<< Updated upstream
-=======
-
 -- ── Community Feature (Phase 1) ─────────────────────────────────
 
 -- Extend users (NO role column, NO avatar_url)
@@ -313,4 +310,3 @@ CREATE TRIGGER update_community_posts_updated_at BEFORE UPDATE ON community_post
 DROP TRIGGER IF EXISTS update_post_comments_updated_at ON post_comments;
 CREATE TRIGGER update_post_comments_updated_at BEFORE UPDATE ON post_comments
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
->>>>>>> Stashed changes

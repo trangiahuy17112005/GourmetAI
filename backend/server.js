@@ -11,14 +11,11 @@ import recipeRoutes from './routes/recipes.js';
 import pantryRoutes from './routes/pantry.js';
 import mealPlanRoutes from './routes/mealPlans.js';
 import shoppingListRoutes from './routes/shoppingList.js';
-<<<<<<< Updated upstream
-=======
 import communityRoutes from './routes/community.js';
 import notificationRoutes from './routes/notifications.js';
 import messageRoutes from './routes/messages.js';
 import { configureSocket } from './socket.js';
 import { setSocketInstance } from './socketState.js';
->>>>>>> Stashed changes
 import { requireJsonContentType } from "./middleware/security.js";
 import authRateLimit from "./middleware/authRateLimit.js";
 import path from "path";
@@ -86,12 +83,9 @@ app.use('/api/recipes', recipeRoutes);
 app.use('/api/pantry', pantryRoutes);
 app.use('/api/meal-plans', mealPlanRoutes);
 app.use('/api/shopping-list', shoppingListRoutes);
-<<<<<<< Updated upstream
-=======
 app.use('/api/community', communityRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/messages', messageRoutes);
->>>>>>> Stashed changes
 
 // Health check (used by Render)
 app.get('/api/health', (req, res) => {

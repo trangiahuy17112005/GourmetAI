@@ -16,15 +16,12 @@ import RecipeDetail from './pages/RecipeDetail';
 import MealPlan from './pages/MealPlanner';
 import Pantry from './pages/Pantry';
 import ShoppingList from './pages/ShoppingList';
-<<<<<<< Updated upstream
-=======
 import Community from './pages/Community';
 import CommunityPost from './pages/CommunityPost';
 import CookProfile from './pages/CookProfile';
 import Notifications from './pages/Notifications';
 import Messages from './pages/Messages';
 import ChatWidget from './components/community/ChatWidget';
->>>>>>> Stashed changes
 import ProtectedRoute from './components/ProtectedRoute';
 
 import RecipeGenerator from './pages/RecipeGenerator';
@@ -109,8 +106,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-<<<<<<< Updated upstream
-=======
           <Route
             path="/community"
             element={
@@ -151,7 +146,6 @@ function App() {
               </ProtectedRoute>
             }
           />
->>>>>>> Stashed changes
           {/* Default redirect - must be last */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

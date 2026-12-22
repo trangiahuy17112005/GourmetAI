@@ -63,3 +63,70 @@ export const commonRules = {
       'string.max': 'Password must be at most 128 characters'
     })
 };
+
+// Validate query string parameters without touching req.body.
+export const validateQuery = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.query, {
+    abortEarly: false,
+    stripUnknown: true,
+    convert: true
+  });
+
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: error.details.map((detail) => detail.message)
+    });
+  }
+
+  const sanitized = sanitizeValue(value);
+  req.validatedQuery = sanitized;
+
+  // Express 5 exposes req.query via a getter; redefine it safely for consumers
+  // that still read req.query directly.
+  try {
+    Object.defineProperty(req, 'query', {
+      value: sanitized,
+      writable: true,
+      configurable: true,
+      enumerable: true
+    });
+  } catch {
+    // Controllers also read req.validatedQuery as a fallback.
+  }
+
+  next();
+};
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const uuidParam = (paramName = 'id') => (req, res, next) => {
+  const rawValue = req.params?.[paramName];
+  if (!UUID_REGEX.test(String(rawValue || ''))) {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid ${paramName}`
+    });
+  }
+  next();
+};
+
+export const validateParams = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.params, {
+    abortEarly: false,
+    stripUnknown: true,
+    convert: true
+  });
+
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      message: 'Validation failed',
+      errors: error.details.map((detail) => detail.message)
+    });
+  }
+
+  req.params = value;
+  next();
+};

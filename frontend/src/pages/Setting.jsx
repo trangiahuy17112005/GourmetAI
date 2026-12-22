@@ -19,7 +19,8 @@ const Settings = () => {
     // Profile state
     const [profile, setProfile] = useState({
         name: '',
-        email: ''
+        email: '',
+        bio: ''
     });
 
     // Preferences state
@@ -52,7 +53,8 @@ const Settings = () => {
 
             setProfile({
                 name: userData.name || '',
-                email: userData.email || ''
+                email: userData.email || '',
+                bio: userData.bio || ''
             });
 
             if (userPrefs) {
@@ -68,7 +70,8 @@ const Settings = () => {
             // Fallback to auth context user
             setProfile({
                 name: user?.name || '',
-                email: user?.email || ''
+                email: user?.email || '',
+                bio: user?.bio || ''
             });
             toast.error('Failed to load user data');
         } finally {
@@ -80,7 +83,7 @@ const Settings = () => {
         e.preventDefault();
         setSaving(true);
         try {
-            await api.put('/users/profile', { name: profile.name });
+            await api.put('/users/profile', { name: profile.name, bio: profile.bio });
             toast.success('Profile updated successfully');
         } catch (error) {
             toast.error(error.response?.data?.message || 'Failed to update profile');
@@ -227,6 +230,23 @@ const Settings = () => {
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed outline-none"
                                 />
                                 <p className="text-xs text-gray-400 mt-1">Email cannot be changed</p>
+                            </div>
+
+                            <div>
+                                <label htmlFor="profile-bio" className="block text-sm font-medium text-gray-700 mb-2">Bio</label>
+                                <textarea
+                                    id="profile-bio"
+                                    rows={3}
+                                    value={profile.bio}
+                                    onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
+                                    maxLength={280}
+                                    placeholder="e.g. Home cook who loves Vietnamese comfort food..."
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none resize-y"
+                                />
+                                <div className="flex items-center justify-between gap-3 mt-1">
+                                    <p className="text-xs text-gray-400">Shown on your Community profile</p>
+                                    <p className="text-xs text-gray-500 shrink-0">{profile.bio.length}/280</p>
+                                </div>
                             </div>
 
                             <button

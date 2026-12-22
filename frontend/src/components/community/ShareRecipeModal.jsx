@@ -168,7 +168,7 @@ const ShareRecipeModal = ({ isOpen, onClose, presetRecipeId, recipes: recipesPro
                             value={caption}
                             onChange={(event) => setCaption(event.target.value.slice(0, 200))}
                             maxLength={200}
-                            placeholder="e.g. Quick weeknight pasta"
+                            placeholder="e.g. Quick weeknight pasta 🍝"
                             className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
                         />
                         <p className="mt-1 text-right text-xs text-gray-500">{caption.length}/200</p>
