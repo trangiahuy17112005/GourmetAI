@@ -4,7 +4,7 @@ GourmetAI is a full-stack recipe and kitchen management web. Generate recipes fr
 
 ---
 
-## ✨ Features
+## Features
 
 ### 1. AI Recipe Generator
 - Generate recipes from ingredients using Google Gemini.
