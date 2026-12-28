@@ -72,3 +72,9 @@
     text-wrap: balance;
   }
 }
+
+@media (min-width: 768px) {
+  body.app-with-sidebar .min-h-screen {
+    min-height: calc(100vh - 4rem);
+  }
+}

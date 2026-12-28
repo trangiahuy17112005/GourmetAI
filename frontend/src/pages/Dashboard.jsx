@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
-import { Sparkles, PackageOpen, Utensils, CalendarCheck } from 'lucide-react';
+import { ChefHat, PackageOpen, Utensils, CalendarCheck } from 'lucide-react';
 import api from '../services/api';
 
 
@@ -97,7 +97,7 @@ const Dashboard = () => {
                         <div className="bg-white rounded-2xl p-8 h-full">
                             <div className="flex items-start gap-5">
                                 <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
-                                    <Sparkles className="w-8 h-8 text-white" />
+                                    <ChefHat className="w-8 h-8 text-white" />
                                 </div>
                                 <div className="flex-1">
                                     <h3 className="font-bold text-2xl text-gray-900 mb-3">Generate AI Recipe</h3>
