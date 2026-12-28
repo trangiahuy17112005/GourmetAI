@@ -1,7 +1,6 @@
 import { createElement, useCallback, useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-    Bell,
     Check,
     ChefHat,
     Clock,
@@ -177,14 +176,6 @@ const Community = () => {
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/community/notifications')}
-                            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                        >
-                            <Bell className="w-4 h-4" />
-                            Notifications
-                        </button>
                         <button
                             type="button"
                             onClick={() => setShareModalOpen(true)}

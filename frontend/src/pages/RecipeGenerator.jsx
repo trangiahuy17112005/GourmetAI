@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChefHat, Sparkles, Plus, X, Clock, Users } from 'lucide-react';
+import { ChefHat, Plus, X, Clock, Users } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -23,6 +23,17 @@ const RecipeGenerator = () => {
     const [generating, setGenerating] = useState(false);
     const [generatedRecipe, setGeneratedRecipe] = useState(null);
     const [saving, setSaving] = useState(false);
+
+    // Warn before closing/reloading the tab while generating
+    useEffect(() => {
+        if (!generating) return;
+        const handleBeforeUnload = (event) => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [generating]);
 
     // Load user preferences on component mount
     useEffect(() => {
@@ -148,7 +159,7 @@ const handleSaveRecipe = async () => {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <Sidebar />
+            <Sidebar locked={generating} />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
@@ -173,7 +184,8 @@ const handleSaveRecipe = async () => {
                                     id="use-pantry"
                                     checked={usePantry}
                                     onChange={(e) => setUsePantry(e.target.checked)}
-                                    className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500"
+                                    disabled={generating}
+                                    className="w-4 h-4 text-orange-500 border-gray-300 rounded focus:ring-orange-500 disabled:cursor-not-allowed"
                                 />
                                 <label htmlFor="use-pantry" className="text-sm font-medium text-orange-900">
                                     Use ingredients from my pantry
@@ -188,11 +200,13 @@ const handleSaveRecipe = async () => {
                                     onChange={(e) => setInputValue(e.target.value)}
                                     onKeyPress={(e) => e.key === 'Enter' && addIngredient()}
                                     placeholder="Add ingredient (e.g., tomatoes)"
-                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                                    disabled={generating}
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                                 />
                                 <button
                                     onClick={addIngredient}
-                                    className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors"
+                                    disabled={generating}
+                                    className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     <Plus className="w-5 h-5" />
                                 </button>
@@ -209,7 +223,8 @@ const handleSaveRecipe = async () => {
                                             {ingredient}
                                             <button
                                                 onClick={() => removeIngredient(ingredient)}
-                                                className="text-gray-600 hover:text-red-600 transition-colors"
+                                                disabled={generating}
+                                                className="text-gray-600 hover:text-red-600 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 <X className="w-4 h-4" />
                                             </button>
@@ -229,7 +244,8 @@ const handleSaveRecipe = async () => {
                                 <select
                                     value={cuisineType}
                                     onChange={(e) => setCuisineType(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
+                                    disabled={generating}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none disabled:bg-gray-100 disabled:cursor-not-allowed"
                                 >
                                     {CUISINES.map(cuisine => (
                                         <option key={cuisine} value={cuisine}>{cuisine}</option>
@@ -245,7 +261,8 @@ const handleSaveRecipe = async () => {
                                         <button
                                             key={option}
                                             onClick={() => toggleDietary(option)}
-                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${dietaryRestrictions.includes(option)
+                                            disabled={generating}
+                                            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${dietaryRestrictions.includes(option)
                                                 ? 'bg-orange-500 text-white'
                                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                                 }`}
@@ -267,7 +284,8 @@ const handleSaveRecipe = async () => {
                                     max="12"
                                     value={servings}
                                     onChange={(e) => setServings(parseInt(e.target.value))}
-                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500"
+                                    disabled={generating}
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
                                 />
                                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                                     <span>1</span>
@@ -283,7 +301,8 @@ const handleSaveRecipe = async () => {
                                         <button
                                             key={time.value}
                                             onClick={() => setCookingTime(time.value)}
-                                            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${cookingTime === time.value
+                                            disabled={generating}
+                                            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${cookingTime === time.value
                                                 ? 'bg-orange-500 text-white'
                                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                                 }`}
@@ -308,11 +327,16 @@ const handleSaveRecipe = async () => {
                                 </>
                             ) : (
                                 <>
-                                    <Sparkles className="w-5 h-5" />
+                                    <ChefHat className="w-5 h-5" />
                                     Generate Recipe
                                 </>
                             )}
                         </button>
+                        {generating && (
+                            <p className="text-xs text-center text-orange-600 font-medium">
+                                Generating recipe, please stay on this page to avoid losing the result...
+                            </p>
+                        )}
                     </div>
 
                     {/* Results Section */}

@@ -23,6 +23,7 @@ import Notifications from './pages/Notifications';
 import Messages from './pages/Messages';
 import ChatWidget from './components/community/ChatWidget';
 import ProtectedRoute from './components/ProtectedRoute';
+import AppTopbar from './components/AppTopbar';
 
 import RecipeGenerator from './pages/RecipeGenerator';
 
@@ -32,6 +33,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <AppTopbar />
         <Routes>
           {/* Main Route: landing for guests, Dashboard for signed-in users */}
           <Route path="/" element={<HomeRoute />} />
@@ -132,6 +134,14 @@ function App() {
           />
           <Route
             path="/community/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
             element={
               <ProtectedRoute>
                 <Notifications />
