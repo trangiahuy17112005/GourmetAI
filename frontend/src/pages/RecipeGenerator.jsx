@@ -296,7 +296,7 @@ const handleSaveRecipe = async () => {
                             {/* Cooking Time */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">Cooking Time</label>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     {COOKING_TIMES.map(time => (
                                         <button
                                             key={time.value}

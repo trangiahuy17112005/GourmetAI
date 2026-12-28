@@ -102,15 +102,15 @@ const RecipeDetail = () => {
                 </Link>
 
                 {/* Recipe Header */}
-                <div className="bg-white rounded-xl border border-gray-200 p-8 mb-6">
-                    <div className="flex items-start justify-between mb-4">
-                        <div className="flex-1">
-                            <h1 className="text-3xl font-bold text-gray-900 mb-2">{recipe.name}</h1>
+                <div className="bg-white rounded-xl border border-gray-200 p-5 sm:p-8 mb-6">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-4">
+                        <div className="flex-1 min-w-0">
+                            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">{recipe.name}</h1>
                             {recipe.description && (
-                                <p className="text-gray-600 text-lg">{recipe.description}</p>
+                                <p className="text-gray-600 text-base sm:text-lg">{recipe.description}</p>
                             )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                             <button
                                 onClick={() => setShareModalOpen(true)}
                                 className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg transition-colors"
@@ -172,7 +172,7 @@ const RecipeDetail = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Ingredients Section */}
                     <div className="lg:col-span-1">
-                        <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-24">
+                        <div className="bg-white rounded-xl border border-gray-200 p-6 lg:sticky lg:top-24">
                             <div className="flex items-center justify-between mb-4">
                                 <h2 className="text-xl font-semibold text-gray-900">Ingredients</h2>
                                 <div className="flex items-center gap-2">

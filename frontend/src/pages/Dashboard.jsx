@@ -94,15 +94,15 @@ const Dashboard = () => {
                         to="/generate"
                         className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-500 to-orange-600 p-[2px] rounded-2xl shadow-lg hover:shadow-2xl transition-all group"
                     >
-                        <div className="bg-white rounded-2xl p-8 h-full">
-                            <div className="flex items-start gap-5">
-                                <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
+                        <div className="bg-white rounded-2xl p-5 sm:p-8 h-full">
+                            <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
+                                <div className="w-16 h-16 shrink-0 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
                                     <ChefHat className="w-8 h-8 text-white" />
                                 </div>
-                                <div className="flex-1">
-                                    <h3 className="font-bold text-2xl text-gray-900 mb-3">Generate AI Recipe</h3>
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="font-bold text-xl sm:text-2xl text-gray-900 mb-3">Generate AI Recipe</h3>
                                     <p className="text-gray-600 text-sm leading-relaxed mb-4">Experience a luxurious, AI-powered kitchen assistant that turns your pantry into a five-star menu. Intelligent recipes tailored to your taste.</p>
-                                    <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold rounded-xl group-hover:gap-3 transition-all shadow-md">
+                                    <div className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold rounded-xl group-hover:gap-3 transition-all shadow-md text-center whitespace-normal">
                                         INITIATE GENERATION
                                         <span className="text-lg">→</span> 
                                     </div>
@@ -115,15 +115,15 @@ const Dashboard = () => {
                         to="/pantry"
                         className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-500 to-orange-600 p-[2px] rounded-2xl shadow-lg hover:shadow-2xl transition-all group"
                     >
-                        <div className="bg-white rounded-2xl p-8 h-full">
-                            <div className="flex items-start gap-5">
-                                <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
+                        <div className="bg-white rounded-2xl p-5 sm:p-8 h-full">
+                            <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">
+                                <div className="w-16 h-16 shrink-0 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shadow-lg">
                                     <PackageOpen className="w-8 h-8 text-white" />
                                 </div>
-                                <div className="flex-1">
-                                    <h3 className="font-bold text-2xl text-gray-900 mb-3">Manage Pantry</h3>
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="font-bold text-xl sm:text-2xl text-gray-900 mb-3">Manage Pantry</h3>
                                     <p className="text-gray-600 text-sm leading-relaxed mb-4">Review your inventory, track shelf life, and receive intelligent alerts for restocking your essential ingredients.</p>
-                                    <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold rounded-xl group-hover:gap-3 transition-all shadow-md">
+                                    <div className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 sm:px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white text-sm font-bold rounded-xl group-hover:gap-3 transition-all shadow-md text-center whitespace-normal">
                                         OPEN INVENTORY
                                         <span className="text-lg">→</span>
                                     </div>

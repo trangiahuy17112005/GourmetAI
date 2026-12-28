@@ -17,13 +17,16 @@ import {
     LogOut,
     ChevronDown,
     UserCircle2,
-    UsersRound
+    UsersRound,
+    Menu,
+    X
 } from 'lucide-react';
 
 const Sidebar = ({ locked = false }) => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const mobileDropdownRef = useRef(null);
     const desktopDropdownRef = useRef(null);
     const guardNavigation = (event) => {
@@ -70,15 +73,37 @@ const Sidebar = ({ locked = false }) => {
         };
     }, []);
 
+    useEffect(() => {
+        if (!mobileMenuOpen) return undefined;
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') setMobileMenuOpen(false);
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [mobileMenuOpen]);
+
 
 
     return (
         <>
             <nav className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur md:hidden">
                 <div className="flex h-20 items-center justify-between px-4 sm:px-6">
-                    <Link to="/landing" onClick={guardNavigation} className="flex items-center" aria-label="Go to GourmetAI landing page">
-                        <img src="/GourmetAI.png" alt="GourmetAI" className="h-14 w-auto object-contain" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                        {user && (
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(true)}
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-gray-600 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+                                aria-label="Open navigation menu"
+                                aria-expanded={mobileMenuOpen}
+                            >
+                                <Menu className="h-6 w-6" />
+                            </button>
+                        )}
+                        <Link to="/landing" onClick={guardNavigation} className="flex items-center" aria-label="Go to GourmetAI landing page">
+                            <img src="/GourmetAI.png" alt="GourmetAI" className="h-12 sm:h-14 w-auto object-contain" />
+                        </Link>
+                    </div>
 
                     {user && (
                         <div className="mr-12 flex items-center gap-1">
@@ -128,6 +153,58 @@ const Sidebar = ({ locked = false }) => {
                     )}
                 </div>
             </nav>
+
+            {mobileMenuOpen && (
+                <div className="fixed inset-0 z-[60] md:hidden">
+                    <div
+                        className="absolute inset-0 bg-black/40"
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-hidden="true"
+                    />
+                    <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+                        <div className="flex h-20 items-center justify-between border-b border-gray-200 px-4">
+                            <Link
+                                to="/landing"
+                                onClick={(e) => { guardNavigation(e); if (!locked) setMobileMenuOpen(false); }}
+                                className="flex items-center"
+                                aria-label="Go to GourmetAI landing page"
+                            >
+                                <img src="/GourmetAI.png" alt="GourmetAI" className="h-12 w-auto object-contain" />
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(false)}
+                                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100 transition-colors"
+                                aria-label="Close navigation menu"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-4">
+                            {user && (
+                                <div className="space-y-1">
+                                    <SidebarNavLink to="/" end disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<LayoutDashboard className="h-5 w-5" />} label="Dashboard" />
+                                    <SidebarNavLink to="/pantry" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<PackageOpen className="h-5 w-5" />} label="Pantry" />
+                                    <SidebarNavLink to="/generate" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<ChefHat className="h-5 w-5" />} label="Generate" />
+                                    <SidebarNavLink to="/recipes" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<BookOpen className="h-5 w-5" />} label="Recipes" />
+                                    <SidebarNavLink to="/meal-plan" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<CalendarCheck className="h-5 w-5" />} label="Meal Plan" />
+                                    <SidebarNavLink to="/shopping-list" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<ShoppingBasket className="h-5 w-5" />} label="Shopping" />
+                                    <SidebarNavLink to="/community" end disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<UsersRound className="h-5 w-5" />} label="Community" />
+                                    <SidebarNavLink
+                                        to="/community/messages"
+                                        disabled={locked}
+                                        onNavigate={() => setMobileMenuOpen(false)}
+                                        icon={<MessageCircle className="h-5 w-5" />}
+                                        label="Messages"
+                                        badge={<UnreadMessagesBadge />}
+                                    />
+                                    <SidebarNavLink to="/setting" disabled={locked} onNavigate={() => setMobileMenuOpen(false)} icon={<Settings className="h-5 w-5" />} label="Account settings" />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <aside className="fixed left-0 top-0 z-40 hidden h-screen w-80 flex-col border-r border-gray-200 bg-white md:flex">
                 <div className="flex h-28 items-center border-b border-gray-100 px-6">
@@ -192,7 +269,7 @@ const Sidebar = ({ locked = false }) => {
     );
 };
 
-const SidebarNavLink = ({ to, icon, label, end = false, badge = null, disabled = false }) => {
+const SidebarNavLink = ({ to, icon, label, end = false, badge = null, disabled = false, onNavigate = null }) => {
     return (
         <NavLink
             to={to}
@@ -201,7 +278,9 @@ const SidebarNavLink = ({ to, icon, label, end = false, badge = null, disabled =
                 if (disabled) {
                     e.preventDefault();
                     toast('Generating recipe, please wait...');
+                    return;
                 }
+                onNavigate?.();
             }}
             aria-disabled={disabled}
             className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors ${isActive

@@ -123,14 +123,14 @@ const Notifications = () => {
                         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Notifications</h1>
                         <p className="text-gray-600 mt-1">Likes, comments and connection updates from the community.</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
                             onClick={() => {
                                 setUnreadOnly((prev) => !prev);
                                 setPage(1);
                             }}
-                            className={`rounded-xl px-4 py-2.5 text-sm font-medium border transition-colors ${
+                            className={`inline-flex items-center justify-center whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium border transition-colors ${
                                 unreadOnly
                                     ? 'bg-orange-100 text-orange-700 border-orange-200'
                                     : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
@@ -142,7 +142,7 @@ const Notifications = () => {
                             type="button"
                             onClick={handleMarkAllRead}
                             disabled={markingAll}
-                            className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <CheckCheck className="w-4 h-4" />
                             {markingAll ? 'Marking...' : 'Mark all as read'}

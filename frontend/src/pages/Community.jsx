@@ -31,7 +31,6 @@ const DEFAULT_FILTERS = {
     search: '',
     cuisine_type: '',
     difficulty: '',
-    max_total_time: '',
     sort: 'recent'
 };
 
