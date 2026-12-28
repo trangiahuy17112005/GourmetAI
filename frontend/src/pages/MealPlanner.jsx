@@ -169,17 +169,17 @@ const MealPlanner = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Meal Planner</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Meal Planner</h1>
             <p className="text-gray-600 mt-1">Plan your weekly meals</p>
           </div>
 
           {/* Week Navigation */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               onClick={() => setWeekStart(addDays(weekStart, -7))}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+              className="px-3 py-2 text-sm sm:px-4 sm:text-base whitespace-nowrap border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
             >
               Previous Week
             </button>
@@ -187,13 +187,13 @@ const MealPlanner = () => {
               onClick={() =>
                 setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))
               }
-              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
+              className="px-3 py-2 text-sm sm:px-4 sm:text-base whitespace-nowrap bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
             >
               This Week
             </button>
             <button
               onClick={() => setWeekStart(addDays(weekStart, 7))}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
+              className="px-3 py-2 text-sm sm:px-4 sm:text-base whitespace-nowrap border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors"
             >
               Next Week
             </button>
@@ -212,7 +212,8 @@ const MealPlanner = () => {
         </div>
 
         {/* Calendar Grid */}
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto custom-scrollbar">
+          <div className="min-w-[900px]">
           {/* Header Row */}
           <div className="grid grid-cols-8 border-b border-gray-200 bg-gray-50">
             <div className="p-4 font-semibold text-gray-700 border-r border-gray-200">
@@ -262,13 +263,13 @@ const MealPlanner = () => {
                       {meal ? (
                         <div className="relative group">
                           <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
-                            <p className="text-sm font-medium text-orange-900 line-clamp-2">
+                            <p className="text-sm font-medium text-orange-900 line-clamp-2 pr-8">
                               {meal.recipe_name || meal.title}
                             </p>
                             <button
                               onClick={() => handleRemoveMeal(meal.id)}
                               disabled={removeLoading}
-                              className="absolute top-1 right-1 p-1 bg-white rounded hover:bg-red-50 text-gray-600 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-70"
+                              className="absolute top-1 right-1 p-2 bg-white rounded-lg hover:bg-red-50 text-gray-600 hover:text-red-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity disabled:opacity-70"
                             >
                               {removeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                             </button>
@@ -287,6 +288,7 @@ const MealPlanner = () => {
                 })}
               </div>
             ))}
+          </div>
         </div>
 
         {/* Stats */}
@@ -390,8 +392,8 @@ const AddMealModal = ({ date, mealType, recipes, onClose, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl max-w-md w-full p-6">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 overflow-y-auto">
+      <div className="bg-white rounded-xl max-w-md w-full p-6 my-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Add Meal</h2>

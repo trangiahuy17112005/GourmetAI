@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 const CUISINES = ['', 'Italian', 'Mexican', 'Indian', 'Chinese', 'Japanese', 'Thai', 'French', 'Mediterranean', 'American', 'Vietnamese'];
 const DIFFICULTIES = ['', 'easy', 'medium', 'hard'];
@@ -58,23 +58,6 @@ const FeedFilters = ({ filters, onChange }) => {
                     <option value="recent">Newest</option>
                     <option value="popular">Popular</option>
                 </select>
-            </div>
-
-            <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3 text-sm text-gray-600">
-                <div className="inline-flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-4 h-4 text-gray-400" />
-                    <span>Max total time (minutes)</span>
-                </div>
-                <input
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={filters.max_total_time || ''}
-                    onChange={(event) => update('max_total_time', event.target.value)}
-                    placeholder="Any"
-                    aria-label="Maximum total time in minutes"
-                    className="w-28 px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                />
             </div>
         </div>
     );

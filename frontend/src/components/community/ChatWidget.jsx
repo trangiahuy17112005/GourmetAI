@@ -370,16 +370,28 @@ const ChatWidget = ({ initialUserId = null, initialConversationId = null, fullPa
 
     return (
         <div className={fullPage
-            ? 'flex h-[calc(100vh-12rem)] min-h-[420px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'
+            ? 'flex h-[calc(100vh-12rem)] min-h-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm'
             : 'fixed bottom-5 right-5 z-50 flex h-[560px] w-[440px] max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl'}
         >
-            <aside className={`${fullPage
-                ? activeUserId ? 'hidden md:flex md:w-72' : 'flex w-full md:w-72'
-                : 'w-36 sm:w-44'} shrink-0 flex-col border-r border-gray-200 bg-gray-50`}>
+            <aside className={`${
+                activeUserId ? 'hidden md:flex' : 'flex w-full'
+            } ${
+                fullPage ? 'md:w-72' : 'md:w-44'
+            } shrink-0 flex-col md:border-r border-gray-200 bg-gray-50`}>
                 <div className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 px-4">
                     <span className="inline-flex items-center gap-2 text-sm font-semibold text-gray-900">
                         <Users className="h-4 w-4 text-orange-500" /> Chats
                     </span>
+                    {!fullPage && (
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            className="text-gray-400 hover:text-gray-700 md:hidden"
+                            aria-label="Close"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
                 <label className="relative block border-b border-gray-200 p-3">
                     <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -456,10 +468,10 @@ const ChatWidget = ({ initialUserId = null, initialConversationId = null, fullPa
                 </div>
             </aside>
 
-            <section className={`${fullPage && !activeUserId ? 'hidden md:flex' : 'flex'} min-h-0 min-w-0 flex-1 flex-col`}>
+            <section className={`${!activeUserId ? 'hidden md:flex' : 'flex'} min-h-0 min-w-0 flex-1 flex-col`}>
                 <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 sm:px-5">
                     <div className="flex min-w-0 items-center gap-3">
-                        {fullPage && activeUserId && (
+                        {activeUserId && (
                             <button
                                 type="button"
                                 onClick={backToConversations}
